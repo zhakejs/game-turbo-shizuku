@@ -74,7 +74,7 @@ object SystemTweaks {
 
     fun enableFreeformSystemSupport(): Boolean {
         val cmd = "settings put global enable_freeform_support 1; " +
-            "settings put global force_resizable_activities 1"
+            "settings put global force_resizable_activities 1; settings put global enable_non_resizable_multi_window 1"
         return ShizukuBridge.exec(cmd) != null
     }
 

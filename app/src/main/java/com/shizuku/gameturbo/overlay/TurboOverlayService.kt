@@ -11,6 +11,7 @@ import android.content.res.Configuration
 import android.content.pm.ServiceInfo
 import android.graphics.Color
 import android.graphics.PixelFormat
+import android.graphics.drawable.Drawable
 import android.os.Build
 import android.os.Handler
 import android.os.IBinder
@@ -30,6 +31,7 @@ import com.shizuku.gameturbo.R
 import com.shizuku.gameturbo.data.GameProfileStore
 import com.shizuku.gameturbo.data.WindowSizePreset
 import com.shizuku.gameturbo.freeform.FreeformLauncher
+import com.shizuku.gameturbo.freeform.TurboAccessibilityService
 import com.shizuku.gameturbo.shizuku.ShizukuBridge
 import com.shizuku.gameturbo.shizuku.SystemTweaks
 import com.shizuku.gameturbo.shizuku.VoiceChangerController
@@ -37,6 +39,7 @@ import com.shizuku.gameturbo.telemetry.TelemetryReader
 import com.shizuku.gameturbo.telemetry.TelemetrySnapshot
 import com.shizuku.gameturbo.ui.MainActivity
 import java.util.Locale
+import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.Executors
 import kotlin.math.abs
 
@@ -64,6 +67,7 @@ class TurboOverlayService : Service() {
 
     private val mainHandler = Handler(Looper.getMainLooper())
     private val worker = Executors.newSingleThreadExecutor()
+    private val iconCache = ConcurrentHashMap<String, Pair<Drawable, CharSequence>>()
 
     private var currentPerfMode = SystemTweaks.PerfMode.STANDARD
     @Volatile
@@ -99,7 +103,8 @@ class TurboOverlayService : Service() {
                     if (isRunning && panelView != null) updatePanelUi(snap)
                 }
             }
-            mainHandler.postDelayed(this, 1000L)
+            val delayMs = if (isMiniMode) 2000L else 1200L
+            mainHandler.postDelayed(this, delayMs)
         }
     }
 
@@ -146,6 +151,7 @@ class TurboOverlayService : Service() {
                 SystemTweaks.resetFactoryDefaults(pkgToReset)
             }.start()
         }
+        iconCache.clear()
         worker.shutdownNow()
         super.onDestroy()
     }
@@ -418,13 +424,14 @@ class TurboOverlayService : Service() {
         }
 
         val btnDnd = v.findViewById<View>(R.id.btnDnd)
-        btnDnd.setBackgroundResource(if (dndEnabled) R.drawable.bg_chip_active_cyan else R.drawable.bg_chip_dark)
+        val icBgDnd = v.findViewById<View>(R.id.icBgDnd)
+        icBgDnd.setBackgroundResource(if (dndEnabled) R.drawable.bg_circle_active_blue else R.drawable.bg_circle_dark)
         btnDnd.setOnClickListener {
             val target = !dndEnabled
             val ok = SystemTweaks.setDndEnabled(this, target)
             if (ok) {
                 dndEnabled = target
-                btnDnd.setBackgroundResource(if (dndEnabled) R.drawable.bg_chip_active_cyan else R.drawable.bg_chip_dark)
+                icBgDnd.setBackgroundResource(if (dndEnabled) R.drawable.bg_circle_active_blue else R.drawable.bg_circle_dark)
             }
             Toast.makeText(
                 this,
@@ -435,18 +442,19 @@ class TurboOverlayService : Service() {
         }
 
         val btnVoice = v.findViewById<TextView>(R.id.btnVoiceMode)
-        btnVoice.text = "Voice Changer: ${currentVoiceMode.label}"
-        btnVoice.setBackgroundResource(
-            if (currentVoiceMode == VoiceChangerController.VoiceMode.OFF) R.drawable.bg_chip_dark
-            else R.drawable.bg_chip_active_orange
+        val icBgVoice = v.findViewById<View>(R.id.icBgVoice)
+        btnVoice.text = "Suara: ${currentVoiceMode.label}"
+        icBgVoice.setBackgroundResource(
+            if (currentVoiceMode == VoiceChangerController.VoiceMode.OFF) R.drawable.bg_circle_dark
+            else R.drawable.bg_circle_active_blue
         )
-        btnVoice.setOnClickListener {
+        v.findViewById<View>(R.id.btnVoiceWrap).setOnClickListener {
             val modes = VoiceChangerController.VoiceMode.entries
             currentVoiceMode = modes[(currentVoiceMode.ordinal + 1) % modes.size]
-            btnVoice.text = "Voice Changer: ${currentVoiceMode.label}"
-            btnVoice.setBackgroundResource(
-                if (currentVoiceMode == VoiceChangerController.VoiceMode.OFF) R.drawable.bg_chip_dark
-                else R.drawable.bg_chip_active_orange
+            btnVoice.text = "Suara: ${currentVoiceMode.label}"
+            icBgVoice.setBackgroundResource(
+                if (currentVoiceMode == VoiceChangerController.VoiceMode.OFF) R.drawable.bg_circle_dark
+                else R.drawable.bg_circle_active_blue
             )
             val modeToApply = currentVoiceMode
             val pkgToApply = activeGamePkg
@@ -468,12 +476,12 @@ class TurboOverlayService : Service() {
             selectedHz = 0
             updateHzVisuals(v)
             currentVoiceMode = VoiceChangerController.VoiceMode.OFF
-            btnVoice.text = "Voice Changer: Off"
-            btnVoice.setBackgroundResource(R.drawable.bg_chip_dark)
+            btnVoice.text = "Suara: Off"
+            icBgVoice.setBackgroundResource(R.drawable.bg_circle_dark)
             if (dndEnabled) {
                 if (SystemTweaks.setDndEnabled(this, false)) {
                     dndEnabled = false
-                    btnDnd.setBackgroundResource(R.drawable.bg_chip_dark)
+                    icBgDnd.setBackgroundResource(R.drawable.bg_circle_dark)
                 }
             }
             runBg { VoiceChangerController.disable(applicationContext) }
@@ -492,12 +500,12 @@ class TurboOverlayService : Service() {
         }
 
         val tvPreset = v.findViewById<TextView>(R.id.tvWindowPreset)
-        tvPreset.text = "Jendela: ${selectedPreset.label}"
+        tvPreset.text = selectedPreset.label
         tvPreset.setOnClickListener {
             val values = WindowSizePreset.entries
             selectedPreset = values[(selectedPreset.ordinal + 1) % values.size]
             store.setDefaultWindowPreset(selectedPreset)
-            tvPreset.text = "Jendela: ${selectedPreset.label}"
+            tvPreset.text = selectedPreset.label
         }
     }
 
@@ -600,17 +608,18 @@ class TurboOverlayService : Service() {
     }
 
     private fun updateHzVisuals(v: View) {
-        val map = listOf(
-            60 to R.id.btnHz60,
-            90 to R.id.btnHz90,
-            120 to R.id.btnHz120,
-            0 to R.id.btnHzAuto
+        v.findViewById<View>(R.id.btnHz60).setBackgroundResource(
+            if (selectedHz == 60) R.drawable.bg_chip_active_cyan else R.drawable.bg_chip_dark
         )
-        for ((hz, id) in map) {
-            v.findViewById<View>(id).setBackgroundResource(
-                if (selectedHz == hz) R.drawable.bg_chip_active_cyan else R.drawable.bg_chip_dark
-            )
-        }
+        v.findViewById<View>(R.id.btnHzAuto).setBackgroundResource(
+            if (selectedHz == 0) R.drawable.bg_chip_active_cyan else R.drawable.bg_chip_dark
+        )
+        v.findViewById<View>(R.id.icBgHz90).setBackgroundResource(
+            if (selectedHz == 90) R.drawable.bg_circle_active_blue else R.drawable.bg_circle_dark
+        )
+        v.findViewById<View>(R.id.icBgHz120).setBackgroundResource(
+            if (selectedHz == 120) R.drawable.bg_circle_active_blue else R.drawable.bg_circle_dark
+        )
     }
 
     private fun applyHz(hz: Int, v: View) {
@@ -635,41 +644,59 @@ class TurboOverlayService : Service() {
     private fun populateDockApps(v: View) {
         val container = v.findViewById<LinearLayout>(R.id.dockAppContainer)
         container.removeAllViews()
-        val pm = packageManager
         val dockApps = store.getDockApps()
         val iconSize = (42 * resources.displayMetrics.density).toInt()
         val pad = (6 * resources.displayMetrics.density).toInt()
 
-        for (pkg in dockApps) {
-            try {
-                val appInfo = pm.getApplicationInfo(pkg, 0)
-                val iv = ImageView(this).apply {
-                    layoutParams = LinearLayout.LayoutParams(iconSize, iconSize).apply {
-                        marginEnd = pad
+        runBg {
+            val pm = packageManager
+            val loaded = ArrayList<Triple<String, Drawable, CharSequence>>(dockApps.size)
+            for (pkg in dockApps) {
+                try {
+                    val cached = iconCache[pkg]
+                    if (cached != null) {
+                        loaded.add(Triple(pkg, cached.first, cached.second))
+                    } else {
+                        val appInfo = pm.getApplicationInfo(pkg, 0)
+                        val icon = pm.getApplicationIcon(appInfo)
+                        val label = pm.getApplicationLabel(appInfo)
+                        iconCache[pkg] = icon to label
+                        loaded.add(Triple(pkg, icon, label))
                     }
-                    setImageDrawable(pm.getApplicationIcon(appInfo))
-                    scaleType = ImageView.ScaleType.FIT_CENTER
-                    contentDescription = pm.getApplicationLabel(appInfo)
-                    setOnClickListener {
-                        val effectivePreset = selectedPreset
-                        store.setWindowPreset(pkg, effectivePreset)
-                        removePanel()
-                        runBg {
-                            val ok = FreeformLauncher.launchInFreeform(this@TurboOverlayService, pkg, effectivePreset)
-                            if (!ok) {
-                                mainHandler.post {
-                                    Toast.makeText(
-                                        this@TurboOverlayService,
-                                        "Gagal membuka $pkg dalam mode Freeform",
-                                        Toast.LENGTH_SHORT
-                                    ).show()
+                } catch (_: Throwable) {
+                }
+            }
+            mainHandler.post {
+                if (!isRunning || panelView !== v) return@post
+                container.removeAllViews()
+                for ((pkg, icon, label) in loaded) {
+                    val iv = ImageView(this@TurboOverlayService).apply {
+                        layoutParams = LinearLayout.LayoutParams(iconSize, iconSize).apply {
+                            marginEnd = pad
+                        }
+                        setImageDrawable(icon)
+                        scaleType = ImageView.ScaleType.FIT_CENTER
+                        contentDescription = label
+                        setOnClickListener {
+                            val effectivePreset = selectedPreset
+                            store.setWindowPreset(pkg, effectivePreset)
+                            removePanel()
+                            runBg {
+                                val ok = FreeformLauncher.launchInFreeform(this@TurboOverlayService, pkg, effectivePreset)
+                                if (!ok) {
+                                    mainHandler.post {
+                                        Toast.makeText(
+                                            this@TurboOverlayService,
+                                            "Gagal membuka $pkg dalam mode Freeform",
+                                            Toast.LENGTH_SHORT
+                                        ).show()
+                                    }
                                 }
                             }
                         }
                     }
+                    container.addView(iv)
                 }
-                container.addView(iv)
-            } catch (_: Throwable) {
             }
         }
     }
@@ -677,26 +704,27 @@ class TurboOverlayService : Service() {
     private fun updateModeVisuals(v: View) {
         val headerBg = v.findViewById<ImageView>(R.id.imgHeaderBg)
         val glowBar = v.findViewById<ImageView>(R.id.imgGlowBar)
-        val btnPerf = v.findViewById<View>(R.id.btnModePerf)
-        val btnBal = v.findViewById<View>(R.id.btnModeBalanced)
+        val icPerf = v.findViewById<View>(R.id.icBgPerf)
+        val icBal = v.findViewById<View>(R.id.icBgBalanced)
 
         if (currentPerfMode == SystemTweaks.PerfMode.PERFORMANCE) {
             headerBg.setImageResource(R.drawable.bg_panel_perf)
             glowBar.setImageResource(R.drawable.glow_bar_orange)
-            btnPerf.setBackgroundResource(R.drawable.bg_chip_active_orange)
-            btnBal.setBackgroundResource(R.drawable.bg_chip_dark)
+            icPerf.setBackgroundResource(R.drawable.bg_circle_active_orange)
+            icBal.setBackgroundResource(R.drawable.bg_circle_dark)
         } else {
             headerBg.setImageResource(R.drawable.bg_panel_balanced)
             glowBar.setImageResource(R.drawable.glow_bar_blue)
-            btnPerf.setBackgroundResource(R.drawable.bg_chip_dark)
-            btnBal.setBackgroundResource(R.drawable.bg_chip_active_cyan)
+            icPerf.setBackgroundResource(R.drawable.bg_circle_dark)
+            icBal.setBackgroundResource(R.drawable.bg_circle_active_blue)
         }
     }
 
     private fun updatePanelUi(snap: TelemetrySnapshot) {
-        if (snap.foregroundPackage.isNotBlank() && snap.foregroundPackage != packageName) {
-            activeGamePkg = snap.foregroundPackage
-            lastDetectedGamePkg = snap.foregroundPackage
+        val fg = snap.foregroundPackage.ifBlank { TurboAccessibilityService.lastForegroundPackage }
+        if (fg.isNotBlank() && fg != packageName) {
+            activeGamePkg = fg
+            lastDetectedGamePkg = fg
         }
 
         // Thermal Safety Guard: jika CPU >= 82C atau Baterai >= 45C saat Performance, otomatis turunkan ke Seimbang
@@ -737,7 +765,7 @@ class TurboOverlayService : Service() {
         )
 
         v.findViewById<TextView>(R.id.tvBattTemp).text =
-            String.format(Locale.US, "BAT %.1f°C | BODI %.1f°C", snap.batteryTempC, snap.skinTempC)
+            String.format(Locale.US, "BAT %.1f°C", snap.batteryTempC)
         v.findViewById<TextView>(R.id.tvMiniTempLine).text =
             String.format(Locale.US, "CPU %.1f°C • BAT %.1f°C • %d%%", snap.cpuTempC, snap.batteryTempC, snap.cpuLoadPercent)
 

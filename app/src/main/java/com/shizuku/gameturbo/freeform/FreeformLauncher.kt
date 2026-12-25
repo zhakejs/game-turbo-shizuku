@@ -67,9 +67,7 @@ object FreeformLauncher {
             SystemTweaks.enableFreeformSystemSupport()
             val compStr = "${component.packageName}/${component.className}"
             if (!compStr.matches(Regex("^[a-zA-Z0-9._/\$]+$"))) return false
-            val cmd = "am start --windowingMode $WINDOWING_MODE_FREEFORM " +
-                "--bounds ${bounds.left},${bounds.top},${bounds.right},${bounds.bottom} " +
-                "-f 0x10008000 -n '$compStr'"
+            val cmd = "am start --windowingMode $WINDOWING_MODE_FREEFORM -f 0x18000000 -n '$compStr'"
             val res = ShizukuBridge.exec(cmd)
             if (res != null && !res.contains("Error", ignoreCase = true) && !res.startsWith("ERR:")) {
                 return true

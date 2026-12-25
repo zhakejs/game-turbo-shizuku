@@ -46,10 +46,9 @@ class TelemetryReader(context: Context) {
     private val fgPkgRegex = Regex("""([a-zA-Z0-9_]+(?:\.[a-zA-Z0-9_]+)+)/""")
 
     fun sample(): TelemetrySnapshot {
-        val battFallback = readBatteryTempApi()
         if (!ShizukuBridge.isConnected()) {
             return TelemetrySnapshot(
-                batteryTempC = battFallback,
+                batteryTempC = readBatteryTempApi(),
                 shizukuActive = false
             )
         }
@@ -66,7 +65,7 @@ class TelemetryReader(context: Context) {
 
         val nowMs = System.currentTimeMillis()
         val out = ShizukuBridge.exec(batchCmd) ?: return TelemetrySnapshot(
-            batteryTempC = battFallback,
+            batteryTempC = readBatteryTempApi(),
             shizukuActive = false
         )
 
@@ -75,7 +74,7 @@ class TelemetryReader(context: Context) {
         val cpuMhz = parseCpuMhz(sections["FREQ"].orEmpty())
         val (ramUsed, ramTotal, ramPct) = parseMemInfo(sections["MEM"].orEmpty())
         val fps = parseSurfaceFlingerFps(sections["SF"].orEmpty(), nowMs)
-        val thermal = parseThermalHal(sections["TH"].orEmpty(), battFallback)
+        val thermal = parseThermalHal(sections["TH"].orEmpty(), 0f)
         val hz = sections["HZ"].orEmpty().trim().toFloatOrNull()?.roundToInt() ?: 60
         val fgPkg = parseForegroundPkg(sections["FG"].orEmpty())
 
@@ -200,6 +199,7 @@ class TelemetryReader(context: Context) {
             }
         }
         if (gpu == 0f) gpu = cpu
+        if (batt <= 0f) batt = readBatteryTempApi()
         return ThermalData(cpu, gpu, batt, skin, status)
     }
 

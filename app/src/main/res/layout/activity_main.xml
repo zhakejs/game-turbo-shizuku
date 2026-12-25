@@ -110,6 +110,15 @@
             android:textColor="#FFFFFF" />
 
         <Button
+            android:id="@+id/btnGrantAccessibility"
+            android:layout_width="match_parent"
+            android:layout_height="48dp"
+            android:layout_marginTop="8dp"
+            android:backgroundTint="#1E2636"
+            android:text="Buka Aksesibilitas (Multitasking)"
+            android:textColor="#FFFFFF" />
+
+        <Button
             android:id="@+id/btnGrantDnd"
             android:layout_width="match_parent"
             android:layout_height="48dp"

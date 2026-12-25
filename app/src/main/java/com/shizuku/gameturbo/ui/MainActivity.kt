@@ -77,6 +77,14 @@ class MainActivity : AppCompatActivity() {
             }
         }
 
+        findViewById<Button>(R.id.btnGrantAccessibility).setOnClickListener {
+            try {
+                startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
+            } catch (_: Throwable) {
+                Toast.makeText(this, "Buka Setelan > Aksesibilitas > Aplikasi yang didownload", Toast.LENGTH_LONG).show()
+            }
+        }
+
         findViewById<Button>(R.id.btnGrantDnd).setOnClickListener {
             val nm = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
             if (!nm.isNotificationPolicyAccessGranted) {

@@ -6,7 +6,12 @@ import android.content.pm.PackageManager
 import android.os.IBinder
 import com.shizuku.gameturbo.BuildConfig
 import rikka.shizuku.Shizuku
+import java.io.BufferedReader
+import java.io.InputStreamReader
+import java.lang.reflect.Method
 import java.util.concurrent.CopyOnWriteArrayList
+import java.util.concurrent.Executors
+import java.util.concurrent.TimeUnit
 
 object ShizukuBridge {
 
@@ -22,6 +27,22 @@ object ShizukuBridge {
     private var lastBindAttemptMs = 0L
 
     private val statusListeners = CopyOnWriteArrayList<(Boolean) -> Unit>()
+    private val readerExecutor = Executors.newCachedThreadPool { r ->
+        Thread(r, "GameTurbo-ShizukuIO").apply { isDaemon = true }
+    }
+
+    private val newProcessMethod: Method? by lazy {
+        try {
+            Shizuku::class.java.getDeclaredMethod(
+                "newProcess",
+                Array<String>::class.java,
+                Array<String>::class.java,
+                String::class.java
+            ).apply { isAccessible = true }
+        } catch (_: Throwable) {
+            null
+        }
+    }
 
     private val userServiceArgs = Shizuku.UserServiceArgs(
         ComponentName(BuildConfig.APPLICATION_ID, ShizukuShellService::class.java.name)
@@ -52,13 +73,13 @@ object ShizukuBridge {
     private val permissionListener = Shizuku.OnRequestPermissionResultListener { requestCode, grantResult ->
         if (requestCode == REQUEST_CODE && grantResult == PackageManager.PERMISSION_GRANTED) {
             bindServiceIfReady()
-        } else {
-            notifyListeners()
         }
+        notifyListeners()
     }
 
     private val binderReceivedListener = Shizuku.OnBinderReceivedListener {
         bindServiceIfReady()
+        notifyListeners()
     }
 
     private val binderDeadListener = Shizuku.OnBinderDeadListener {
@@ -107,14 +128,17 @@ object ShizukuBridge {
         }
     }
 
+    // Connected if UserService is bound OR direct Shizuku.newProcess is ready with granted permission
     fun isConnected(): Boolean {
-        val svc = shellService ?: return false
-        return try {
-            svc.asBinder().pingBinder()
-        } catch (_: Throwable) {
-            shellService = null
-            false
+        val svc = shellService
+        if (svc != null) {
+            try {
+                if (svc.asBinder().pingBinder()) return true
+            } catch (_: Throwable) {
+                shellService = null
+            }
         }
+        return hasPermission() && newProcessMethod != null
     }
 
     fun requestPermissionOrBind() {
@@ -126,6 +150,7 @@ object ShizukuBridge {
         try {
             if (Shizuku.checkSelfPermission() == PackageManager.PERMISSION_GRANTED) {
                 bindServiceIfReady()
+                notifyListeners()
             } else {
                 Shizuku.requestPermission(REQUEST_CODE)
             }
@@ -136,7 +161,7 @@ object ShizukuBridge {
 
     fun bindServiceIfReady() {
         val now = System.currentTimeMillis()
-        if (isConnected()) return
+        if (shellService != null) return
         if (isBinding && (now - lastBindAttemptMs) < 5000L) return
         if (!hasPermission()) return
         isBinding = true
@@ -145,21 +170,56 @@ object ShizukuBridge {
             Shizuku.bindUserService(userServiceArgs, connection)
         } catch (_: Throwable) {
             isBinding = false
-            notifyListeners()
         }
     }
 
     fun exec(command: String): String? {
-        if (!isConnected()) {
-            bindServiceIfReady()
-            return null
+        if (command.isBlank()) return ""
+        // Fast path 1: bound UserService
+        val svc = shellService
+        if (svc != null) {
+            try {
+                if (svc.asBinder().pingBinder()) {
+                    return svc.exec(command)
+                }
+            } catch (_: Throwable) {
+                shellService = null
+            }
         }
+        // Fast path 2: Direct Shizuku.newProcess (works on HyperOS 3 even if UserService is blocked!)
+        if (!hasPermission()) return null
+        val method = newProcessMethod ?: return null
+        var proc: Process? = null
         return try {
-            shellService?.exec(command)
+            proc = method.invoke(null, arrayOf("sh", "-c", "($command) 2>&1"), null, null) as? Process
+                ?: return null
+            try { proc.outputStream.close() } catch (_: Throwable) {}
+            val sb = StringBuilder()
+            val pRef = proc
+            val readFuture = readerExecutor.submit {
+                try {
+                    BufferedReader(InputStreamReader(pRef.inputStream)).use { reader ->
+                        var line: String?
+                        while (reader.readLine().also { line = it } != null) {
+                            if (sb.length < 32768) {
+                                sb.append(line).append('\n')
+                            }
+                        }
+                    }
+                } catch (_: Throwable) {
+                }
+            }
+            val finished = proc.waitFor(4, TimeUnit.SECONDS)
+            if (!finished) proc.destroyForcibly()
+            try { readFuture.get(500, TimeUnit.MILLISECONDS) } catch (_: Throwable) { readFuture.cancel(true) }
+            sb.toString().trimEnd()
         } catch (_: Throwable) {
-            shellService = null
-            notifyListeners()
             null
+        } finally {
+            try { proc?.inputStream?.close() } catch (_: Throwable) {}
+            try { proc?.errorStream?.close() } catch (_: Throwable) {}
+            try { proc?.outputStream?.close() } catch (_: Throwable) {}
+            try { proc?.destroyForcibly() } catch (_: Throwable) {}
         }
     }
 
