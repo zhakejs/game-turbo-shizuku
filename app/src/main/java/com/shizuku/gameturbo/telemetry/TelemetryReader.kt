@@ -34,31 +34,45 @@ class TelemetryReader(context: Context) {
     private var prevCpuIdle: Long = -1L
     private var prevSfFlips: Long = -1L
     private var prevSfTimeMs: Long = -1L
+    private var timeStatsInitialized: Boolean = false
+    private var lastNonZeroFps: Int = 0
 
     fun resetBaselines() {
         prevCpuTotal = -1L
         prevCpuIdle = -1L
         prevSfFlips = -1L
         prevSfTimeMs = -1L
+        timeStatsInitialized = false
+        lastNonZeroFps = 0
     }
 
     private val thermalRegex = Regex("""Temperature[{]mValue=(-?[0-9.]+),\s*mType=\d+,\s*mName=([A-Z0-9_]+),\s*mStatus=(\d+)\}""")
     private val thermalStatusRegex = Regex("""Thermal Status:\s*(\d+)""")
     private val sfHexRegex = Regex("""Parcel\(\s*([0-9a-fA-F]{8})""")
+    private val avgFpsRegex = Regex("""averageFPS\s*=\s*([0-9]+(?:\.[0-9]+)?)""")
     private val fgPkgRegex = Regex("""([a-zA-Z0-9_]+(?:\.[a-zA-Z0-9_]+)+)/""")
 
     fun sample(): TelemetrySnapshot {
         if (!ShizukuBridge.isConnected()) {
             return TelemetrySnapshot(
                 batteryTempC = readBatteryTempApi(),
+                activeRefreshHz = readLiveDisplayHz(),
                 shizukuActive = false
             )
+        }
+
+        if (!timeStatsInitialized) {
+            ShizukuBridge.exec("dumpsys SurfaceFlinger --timestats -clear -enable 2>/dev/null")
+            timeStatsInitialized = true
         }
 
         val batchCmd = buildString {
             append("echo __STAT__; head -n 1 /proc/stat 2>/dev/null; ")
             append("echo __FREQ__; cat /sys/devices/system/cpu/cpu0/cpufreq/scaling_cur_freq 2>/dev/null; ")
             append("echo __MEM__; head -n 3 /proc/meminfo 2>/dev/null; ")
+            append("echo __TS__; dumpsys SurfaceFlinger --timestats -dump 2>/dev/null | grep 'averageFPS' | head -n 48; ")
+            append("dumpsys SurfaceFlinger --timestats -clear -enable 2>/dev/null >/dev/null; ")
+            append("echo __LAT__; dumpsys SurfaceFlinger --latency 2>/dev/null | tail -n 32; ")
             append("echo __SF__; service call SurfaceFlinger 1013 2>/dev/null; ")
             append("echo __TH__; dumpsys thermalservice 2>/dev/null | grep -E 'Thermal Status:|Current temperatures from HAL:|Temperature[{]' ; ")
             append("echo __HZ__; settings get system peak_refresh_rate 2>/dev/null; ")
@@ -68,6 +82,7 @@ class TelemetryReader(context: Context) {
         val nowMs = System.currentTimeMillis()
         val out = ShizukuBridge.exec(batchCmd) ?: return TelemetrySnapshot(
             batteryTempC = readBatteryTempApi(),
+            activeRefreshHz = readLiveDisplayHz(),
             shizukuActive = false
         )
 
@@ -75,7 +90,26 @@ class TelemetryReader(context: Context) {
         val cpuPct = parseCpuPercent(sections["STAT"].orEmpty())
         val cpuMhz = parseCpuMhz(sections["FREQ"].orEmpty())
         val (ramUsed, ramTotal, ramPct) = parseMemInfo(sections["MEM"].orEmpty())
-        val fps = parseSurfaceFlingerFps(sections["SF"].orEmpty(), nowMs)
+
+        // 3-tier Android 16 / HyperOS 3 FPS reader:
+        // 1. SurfaceFlinger --timestats (Android 14/15/16 official live FPS)
+        // 2. SurfaceFlinger --latency (128-frame nanosecond presentation timestamps)
+        // 3. Legacy SurfaceFlinger 1013 pageflip counter
+        val tsFps = parseTimeStatsFps(sections["TS"].orEmpty())
+        val latFps = if (tsFps > 0) 0 else parseLatencyFps(sections["LAT"].orEmpty())
+        val sfFps = if (tsFps > 0 || latFps > 0) 0 else parseSurfaceFlingerFps(sections["SF"].orEmpty(), nowMs)
+        val rawFps = when {
+            tsFps > 0 -> tsFps
+            latFps > 0 -> latFps
+            else -> sfFps
+        }
+        val fps = if (rawFps > 0) {
+            lastNonZeroFps = rawFps
+            rawFps
+        } else {
+            lastNonZeroFps
+        }
+
         val thermal = parseThermalHal(sections["TH"].orEmpty(), 0f)
         val rawHz = sections["HZ"].orEmpty().trim().toFloatOrNull()?.roundToInt() ?: 0
         val hz = if (rawHz in 30..144) rawHz else readLiveDisplayHz()
@@ -97,6 +131,35 @@ class TelemetryReader(context: Context) {
             foregroundPackage = fgPkg,
             shizukuActive = true
         )
+    }
+
+    private fun parseTimeStatsFps(tsRaw: String): Int {
+        var best = 0f
+        for (m in avgFpsRegex.findAll(tsRaw)) {
+            val v = m.groupValues[1].toFloatOrNull() ?: continue
+            if (v > best && v <= 144f) best = v
+        }
+        return best.roundToInt().coerceIn(0, 144)
+    }
+
+    private fun parseLatencyFps(latRaw: String): Int {
+        val timestamps = ArrayList<Long>(32)
+        for (line in latRaw.lines()) {
+            val parts = line.trim().split('\t', ' ').filter { it.isNotEmpty() }
+            if (parts.size >= 2) {
+                val ts = parts[1].toLongOrNull() ?: continue
+                if (ts > 1_000_000_000L && ts != Long.MAX_VALUE) {
+                    timestamps.add(ts)
+                }
+            }
+        }
+        if (timestamps.size < 2) return 0
+        val first = timestamps.first()
+        val last = timestamps.last()
+        val spanNs = last - first
+        if (spanNs <= 50_000_000L || spanNs > 5_000_000_000L) return 0
+        val fps = ((timestamps.size - 1) * 1_000_000_000.0 / spanNs).roundToInt()
+        return fps.coerceIn(1, 144)
     }
 
     private fun splitSections(raw: String): Map<String, String> {

@@ -24,13 +24,13 @@ import android.view.LayoutInflater
 import android.view.MotionEvent
 import android.view.View
 import android.view.WindowManager
+import android.view.animation.AccelerateInterpolator
+import android.view.animation.DecelerateInterpolator
 import android.widget.ImageView
 import android.widget.LinearLayout
-import android.widget.Switch
 import android.widget.TextView
 import android.widget.Toast
 import androidx.core.app.NotificationCompat
-import com.airbnb.lottie.LottieAnimationView
 import com.shizuku.gameturbo.R
 import com.shizuku.gameturbo.data.GameProfileStore
 import com.shizuku.gameturbo.data.WindowSizePreset
@@ -40,8 +40,6 @@ import com.shizuku.gameturbo.shizuku.SystemTweaks
 import com.shizuku.gameturbo.shizuku.VoiceChangerController
 import com.shizuku.gameturbo.telemetry.TelemetryReader
 import com.shizuku.gameturbo.telemetry.TelemetrySnapshot
-import android.view.animation.AccelerateInterpolator
-import android.view.animation.DecelerateInterpolator
 import com.shizuku.gameturbo.ui.MainActivity
 import com.shizuku.gameturbo.ui.VoiceStudioActivity
 import java.util.Locale
@@ -82,7 +80,6 @@ class TurboOverlayService : Service() {
     @Volatile
     private var selectedHz = 0
     private var dndEnabled = false
-    private var currentVoiceMode = VoiceChangerController.VoiceMode.OFF
     private var selectedPreset = WindowSizePreset.PHONE
     private var activeGamePkg = ""
     private var lastDetectedGamePkg = ""
@@ -101,6 +98,7 @@ class TurboOverlayService : Service() {
         }
     }
 
+    // Polling HANYA jalan saat panelView terbuka; saat garis idle = 0% CPU & 0 shell call
     private val pollRunnable = object : Runnable {
         override fun run() {
             if (!isRunning || panelView == null) return
@@ -147,11 +145,7 @@ class TurboOverlayService : Service() {
         mainHandler.removeCallbacksAndMessages(null)
         removePanel(animated = false)
         removeHandle()
-        if (currentVoiceMode != VoiceChangerController.VoiceMode.OFF) {
-            val appCtx = applicationContext
-            Thread { VoiceChangerController.disable(appCtx) }.start()
-        }
-        val shouldRestore = store.getAutoRestoreEnabled() && (currentPerfMode != SystemTweaks.PerfMode.STANDARD || refreshRateLocked)
+        val shouldRestore = store.getAutoRestoreEnabled() && (currentPerfMode != SystemTweaks.PerfMode.OFF || refreshRateLocked)
         val pkgToReset = lastDetectedGamePkg
         if (shouldRestore) {
             Thread {
@@ -171,7 +165,8 @@ class TurboOverlayService : Service() {
                 val isLand = swLive > shLive
                 val minY = if (isLand) 36 else 120
                 val maxY = (shLive - 140).coerceAtLeast(minY + 40)
-                hp.y = if (isLand) 56 else hp.y.coerceIn(minY, maxY)
+                val defaultY = if (isLand) (shLive * 0.58f).toInt() else (shLive * 0.42f).toInt()
+                hp.y = store.getHandleY(isLand, defaultY).coerceIn(minY, maxY)
                 try {
                     windowManager.updateViewLayout(hv, hp)
                 } catch (_: Throwable) {
@@ -208,8 +203,8 @@ class TurboOverlayService : Service() {
 
         val notif: Notification = NotificationCompat.Builder(this, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_launcher_game_turbo)
-            .setContentTitle("Game Turbo Aktif")
-            .setContentText("Ketuk handle di tepi layar untuk panel & dock multitasking")
+            .setContentTitle("Game Turbo Standby")
+            .setContentText("Hanya garis tepi aktif (0% beban). Ketuk untuk cek performa.")
             .setOngoing(true)
             .setContentIntent(openIntent)
             .addAction(0, "Matikan", stopIntent)
@@ -249,7 +244,10 @@ class TurboOverlayService : Service() {
             gravity = Gravity.TOP or Gravity.START
             x = 0
             val (swInit, shInit) = FreeformLauncher.getLiveScreenSize(this@TurboOverlayService)
-            y = if (swInit > shInit) 56 else 220
+            val isLandInit = swInit > shInit
+            val defaultY = if (isLandInit) (shInit * 0.58f).toInt() else (shInit * 0.42f).toInt()
+            val maxYInit = (shInit - 140).coerceAtLeast(100)
+            y = store.getHandleY(isLandInit, defaultY).coerceIn(36, maxYInit)
             applyCutoutMode(this)
         }
 
@@ -290,7 +288,12 @@ class TurboOverlayService : Service() {
                     true
                 }
                 MotionEvent.ACTION_UP -> {
-                    if (!swipedOpen && !movedVert) togglePanel()
+                    if (movedVert) {
+                        val (swNow, shNow) = FreeformLauncher.getLiveScreenSize(this)
+                        store.setHandleY(swNow > shNow, params.y)
+                    } else if (!swipedOpen) {
+                        togglePanel()
+                    }
                     true
                 }
                 else -> false
@@ -333,6 +336,10 @@ class TurboOverlayService : Service() {
 
     private fun showPanel() {
         if (panelView != null) return
+        if (!ShizukuBridge.isConnected()) {
+            ShizukuBridge.bindServiceIfReady()
+        }
+
         val themedCtx = ContextThemeWrapper(this, R.style.Theme_GameTurbo)
         val v = LayoutInflater.from(themedCtx).inflate(R.layout.overlay_panel, null)
         val (sw, sh) = FreeformLauncher.getLiveScreenSize(this)
@@ -377,8 +384,8 @@ class TurboOverlayService : Service() {
                 .translationX(0f)
                 .scaleX(1f)
                 .alpha(1f)
-                .setDuration(240L)
-                .setInterpolator(DecelerateInterpolator(2.2f))
+                .setDuration(200L)
+                .setInterpolator(DecelerateInterpolator(2.0f))
                 .start()
             telemetryReader.resetBaselines()
             mainHandler.removeCallbacks(pollRunnable)
@@ -390,7 +397,6 @@ class TurboOverlayService : Service() {
     private fun removePanel(animated: Boolean = true) {
         mainHandler.removeCallbacks(pollRunnable)
         val view = panelView ?: return
-        try { view.findViewById<LottieAnimationView>(R.id.lottieModeLight)?.cancelAnimation() } catch (_: Throwable) {}
         if (!animated) {
             isClosingPanel = false
             view.animate().cancel()
@@ -409,7 +415,7 @@ class TurboOverlayService : Service() {
         view.animate()
             .translationX(-slideDist)
             .alpha(0f)
-            .setDuration(170L)
+            .setDuration(150L)
             .setInterpolator(AccelerateInterpolator(1.6f))
             .withEndAction {
                 try {
@@ -428,93 +434,75 @@ class TurboOverlayService : Service() {
     private fun animateButtonTap(target: View) {
         target.animate().cancel()
         target.animate()
-            .scaleX(0.88f)
-            .scaleY(0.88f)
-            .setDuration(75L)
+            .scaleX(0.90f)
+            .scaleY(0.90f)
+            .setDuration(60L)
             .withEndAction {
                 target.animate()
                     .scaleX(1f)
                     .scaleY(1f)
-                    .setDuration(120L)
+                    .setDuration(100L)
                     .setInterpolator(DecelerateInterpolator(2f))
                     .start()
             }
             .start()
     }
 
-    private fun bindPanelButtons(v: View) {
-        val swPerf = v.findViewById<Switch>(R.id.swPerfToggle)
-        swPerf.isChecked = (currentPerfMode == SystemTweaks.PerfMode.PERFORMANCE)
-        swPerf.setOnCheckedChangeListener { _, isChecked ->
-            val target = if (isChecked) SystemTweaks.PerfMode.PERFORMANCE else SystemTweaks.PerfMode.STANDARD
-            if (target == currentPerfMode) return@setOnCheckedChangeListener
-            currentPerfMode = target
-            updateModeVisuals(v)
-            val pkg = activeGamePkg
-            runBg {
-                val ok = SystemTweaks.applyGameMode(pkg, target)
-                mainHandler.post {
-                    Toast.makeText(
-                        this,
-                        if (ok) (if (isChecked) "Mode Performance aktif" else "Mode Seimbang aktif") else "Shizuku belum terhubung",
-                        Toast.LENGTH_SHORT
-                    ).show()
-                }
+    private fun applyPerfMode(v: View, mode: SystemTweaks.PerfMode, clearRam: Boolean = false) {
+        currentPerfMode = mode
+        updateModeVisuals(v)
+        val pkg = activeGamePkg
+        val msg = when (mode) {
+            SystemTweaks.PerfMode.OFF -> "Mode Mati (Normal)"
+            SystemTweaks.PerfMode.STANDARD -> "Mode Seimbang aktif"
+            SystemTweaks.PerfMode.PERFORMANCE -> if (clearRam) "Mode Nyala aktif + RAM dibersihkan" else "Mode Nyala (Performa) aktif"
+            SystemTweaks.PerfMode.BATTERY -> "Mode Hemat aktif"
+        }
+        runBg {
+            val ok = SystemTweaks.applyGameMode(pkg, mode)
+            if (ok && clearRam) SystemTweaks.clearBackgroundSafe()
+            mainHandler.post {
+                Toast.makeText(
+                    this,
+                    if (ok) msg else "Shizuku belum terhubung",
+                    Toast.LENGTH_SHORT
+                ).show()
             }
         }
+    }
 
-        val btnBoost = v.findViewById<TextView>(R.id.btnBoostAction)
-        btnBoost.setOnClickListener { btn ->
+    private fun bindPanelButtons(v: View) {
+        v.findViewById<View>(R.id.btnModeOff).setOnClickListener { btn ->
+            animateButtonTap(btn)
+            applyPerfMode(v, SystemTweaks.PerfMode.OFF)
+        }
+        v.findViewById<View>(R.id.btnModeStd).setOnClickListener { btn ->
+            animateButtonTap(btn)
+            applyPerfMode(v, SystemTweaks.PerfMode.STANDARD)
+        }
+        v.findViewById<View>(R.id.btnModeOn).setOnClickListener { btn ->
+            animateButtonTap(btn)
+            applyPerfMode(v, SystemTweaks.PerfMode.PERFORMANCE)
+        }
+
+        v.findViewById<TextView>(R.id.btnBoostAction).setOnClickListener { btn ->
             animateButtonTap(btn)
             val turnOn = (currentPerfMode != SystemTweaks.PerfMode.PERFORMANCE)
-            currentPerfMode = if (turnOn) SystemTweaks.PerfMode.PERFORMANCE else SystemTweaks.PerfMode.STANDARD
-            updateModeVisuals(v)
-            val pkg = activeGamePkg
-            runBg {
-                val ok = SystemTweaks.applyGameMode(pkg, currentPerfMode)
-                if (turnOn) SystemTweaks.clearBackgroundSafe()
-                mainHandler.post {
-                    Toast.makeText(
-                        this,
-                        if (ok) (if (turnOn) "Boost aktif + RAM dibersihkan" else "Boost dihentikan (Seimbang)") else "Shizuku belum terhubung",
-                        Toast.LENGTH_SHORT
-                    ).show()
-                }
-            }
+            applyPerfMode(
+                v,
+                if (turnOn) SystemTweaks.PerfMode.PERFORMANCE else SystemTweaks.PerfMode.STANDARD,
+                clearRam = turnOn
+            )
         }
 
         v.findViewById<View>(R.id.btnModePerf).setOnClickListener { btn ->
             animateButtonTap(btn)
-            currentPerfMode = SystemTweaks.PerfMode.PERFORMANCE
-            updateModeVisuals(v)
-            val pkg = activeGamePkg
-            runBg {
-                val ok = SystemTweaks.applyGameMode(pkg, SystemTweaks.PerfMode.PERFORMANCE)
-                mainHandler.post {
-                    Toast.makeText(
-                        this,
-                        if (ok) "Mode Performance aktif (HyperOS Boost)" else "Shizuku belum terhubung",
-                        Toast.LENGTH_SHORT
-                    ).show()
-                }
-            }
+            applyPerfMode(v, SystemTweaks.PerfMode.PERFORMANCE)
         }
 
         v.findViewById<View>(R.id.btnModeBalanced).setOnClickListener { btn ->
             animateButtonTap(btn)
-            currentPerfMode = SystemTweaks.PerfMode.STANDARD
-            updateModeVisuals(v)
-            val pkg = activeGamePkg
-            runBg {
-                val ok = SystemTweaks.applyGameMode(pkg, SystemTweaks.PerfMode.STANDARD)
-                mainHandler.post {
-                    Toast.makeText(
-                        this,
-                        if (ok) "Mode Seimbang aktif" else "Shizuku belum terhubung",
-                        Toast.LENGTH_SHORT
-                    ).show()
-                }
-            }
+            applyPerfMode(v, SystemTweaks.PerfMode.STANDARD)
         }
 
         updateHzVisuals(v)
@@ -559,40 +547,9 @@ class TurboOverlayService : Service() {
             ).show()
         }
 
-        val btnVoice = v.findViewById<TextView>(R.id.btnVoiceMode)
-        val icBgVoice = v.findViewById<View>(R.id.icBgVoice)
-        btnVoice.text = if (currentVoiceMode == VoiceChangerController.VoiceMode.OFF) "Pengubah\nsuara" else currentVoiceMode.label
-        btnVoice.setTextColor(Color.parseColor(if (currentVoiceMode == VoiceChangerController.VoiceMode.OFF) "#A5AAB2" else "#1C7EFF"))
-        icBgVoice.setBackgroundResource(
-            if (currentVoiceMode == VoiceChangerController.VoiceMode.OFF) R.drawable.bg_circle_dark
-            else R.drawable.bg_circle_active_blue
-        )
-        v.findViewById<View>(R.id.btnVoiceWrap).setOnClickListener { btn ->
-            animateButtonTap(btn)
-            val modes = VoiceChangerController.VoiceMode.entries
-            currentVoiceMode = modes[(currentVoiceMode.ordinal + 1) % modes.size]
-            btnVoice.text = if (currentVoiceMode == VoiceChangerController.VoiceMode.OFF) "Pengubah\nsuara" else currentVoiceMode.label
-        btnVoice.setTextColor(Color.parseColor(if (currentVoiceMode == VoiceChangerController.VoiceMode.OFF) "#A5AAB2" else "#1C7EFF"))
-            icBgVoice.setBackgroundResource(
-                if (currentVoiceMode == VoiceChangerController.VoiceMode.OFF) R.drawable.bg_circle_dark
-                else R.drawable.bg_circle_active_blue
-            )
-            val modeToApply = currentVoiceMode
-            val pkgToApply = activeGamePkg
-            runBg {
-                val ok = VoiceChangerController.apply(applicationContext, modeToApply, pkgToApply)
-                mainHandler.post {
-                    Toast.makeText(
-                        this,
-                        if (ok) "Suara: ${modeToApply.label}" else "DSP MiSound tidak merespons",
-                        Toast.LENGTH_SHORT
-                    ).show()
-                }
-            }
-        }
-
-        v.findViewById<View>(R.id.btnVoiceWrap).setOnLongClickListener {
-            removePanel()
+        // Klik Pengubah suara -> langsung tutup overlay (0 render di belakang) & buka Voice Studio
+        v.findViewById<View>(R.id.btnVoiceWrap).setOnClickListener {
+            removePanel(animated = false)
             try {
                 startActivity(
                     Intent(this, VoiceStudioActivity::class.java)
@@ -600,11 +557,10 @@ class TurboOverlayService : Service() {
                 )
             } catch (_: Throwable) {
             }
-            true
         }
 
         v.findViewById<View>(R.id.btnScreenshot).setOnClickListener {
-            removePanel()
+            removePanel(animated = false)
             mainHandler.postDelayed({
                 runBg {
                     val ok = ShizukuBridge.exec("input keyevent 120") != null
@@ -614,11 +570,12 @@ class TurboOverlayService : Service() {
                         }
                     }
                 }
-            }, 220L)
+            }, 180L)
         }
 
+        // Klik Setelan -> tutup overlay dulu lalu buka Dashboard
         v.findViewById<View>(R.id.btnSettings).setOnClickListener {
-            removePanel()
+            removePanel(animated = false)
             try {
                 startActivity(
                     Intent(this, MainActivity::class.java)
@@ -630,14 +587,10 @@ class TurboOverlayService : Service() {
 
         v.findViewById<View>(R.id.btnResetAll).setOnClickListener { btn ->
             animateButtonTap(btn)
-            currentPerfMode = SystemTweaks.PerfMode.STANDARD
+            currentPerfMode = SystemTweaks.PerfMode.OFF
             refreshRateLocked = false
             selectedHz = 0
             updateHzVisuals(v)
-            currentVoiceMode = VoiceChangerController.VoiceMode.OFF
-            btnVoice.text = "Pengubah\nsuara"
-            btnVoice.setTextColor(Color.parseColor("#A5AAB2"))
-            icBgVoice.setBackgroundResource(R.drawable.bg_circle_dark)
             if (dndEnabled) {
                 if (SystemTweaks.setDndEnabled(this, false)) {
                     dndEnabled = false
@@ -653,7 +606,7 @@ class TurboOverlayService : Service() {
                 mainHandler.post {
                     Toast.makeText(
                         this,
-                        if (ok) "Semua setelan dikembalikan ke default" else "Shizuku belum terhubung",
+                        if (ok) "Semua setelan dikembalikan ke default (Mati)" else "Shizuku belum terhubung",
                         Toast.LENGTH_SHORT
                     ).show()
                 }
@@ -670,17 +623,15 @@ class TurboOverlayService : Service() {
         }
     }
 
-
     private fun updateMiniVisual(v: View, mini: Boolean) {
         isMiniMode = mini
         v.findViewById<View>(R.id.leftDockColumn).visibility = if (mini) View.GONE else View.VISIBLE
-        v.findViewById<View>(R.id.lottieModeLight).visibility = if (mini) View.GONE else View.VISIBLE
+        v.findViewById<View>(R.id.modeAccentLine).visibility = if (mini) View.GONE else View.VISIBLE
         v.findViewById<View>(R.id.panelBodyScroll).visibility = if (mini) View.GONE else View.VISIBLE
         v.findViewById<View>(R.id.tvMiniTempLine).visibility = if (mini) View.VISIBLE else View.GONE
     }
 
     private fun attachPanelDragAndOutsideClose(v: View, params: WindowManager.LayoutParams) {
-        // Tap luar panel otomatis menutup panel (kecuali saat diperkecil jadi Mini HUD)
         v.setOnTouchListener { _, event ->
             if (event.action == MotionEvent.ACTION_OUTSIDE && !isMiniMode) {
                 removePanel()
@@ -690,7 +641,6 @@ class TurboOverlayService : Service() {
             }
         }
 
-        // 1. Geser header: pindah bebas di layar, atau geser cepat ke pinggir kiri untuk tutup (close)
         val header = v.findViewById<View>(R.id.panelHeaderBar)
         var startX = 0
         var startY = 0
@@ -721,7 +671,6 @@ class TurboOverlayService : Service() {
                 }
                 MotionEvent.ACTION_UP -> {
                     val totalDx = event.rawX - downX
-                    // Geser ke pinggir kiri layar -> langsung tutup (close)
                     if (totalDx < -90f && params.x <= 24) {
                         removePanel()
                     }
@@ -731,7 +680,6 @@ class TurboOverlayService : Service() {
             }
         }
 
-        // 2. Seret sudut kanan bawah langsung di layar untuk ubah ukuran & bentuk (Full <-> Mini HUD)
         val grip = v.findViewById<View>(R.id.resizeCornerGrip)
         var startW = 0
         var startH = 0
@@ -754,7 +702,6 @@ class TurboOverlayService : Service() {
                     val newH = (startH + (event.rawY - rDownY).toInt()).coerceIn(168, maxH)
                     params.width = newW
                     params.height = newH
-                    // Otomatis berubah ke Mini HUD kalau ditarik kecil, kembali ke Penuh saat ditarik besar
                     val shouldMini = newH < 260 || newW < 380
                     if (shouldMini != isMiniMode) {
                         updateMiniVisual(v, shouldMini)
@@ -843,7 +790,8 @@ class TurboOverlayService : Service() {
                         setOnClickListener {
                             val effectivePreset = selectedPreset
                             store.setWindowPreset(pkg, effectivePreset)
-                            removePanel()
+                            // Tutup panel langsung tanpa sisa render sebelum buka aplikasi
+                            removePanel(animated = false)
                             runBg {
                                 val ok = FreeformLauncher.launchInFreeform(this@TurboOverlayService, pkg, effectivePreset)
                                 if (!ok) {
@@ -866,45 +814,76 @@ class TurboOverlayService : Service() {
 
     private fun updateModeVisuals(v: View) {
         val headerBg = v.findViewById<ImageView>(R.id.imgHeaderBg)
-        val lottieLight = v.findViewById<LottieAnimationView>(R.id.lottieModeLight)
+        val accentLine = v.findViewById<View>(R.id.modeAccentLine)
         val icPerf = v.findViewById<View>(R.id.icBgPerf)
         val icBal = v.findViewById<View>(R.id.icBgBalanced)
         val tvPerf = v.findViewById<TextView>(R.id.tvLblPerf)
         val tvBal = v.findViewById<TextView>(R.id.tvLblBalanced)
         val tvSwitchLbl = v.findViewById<TextView>(R.id.tvModeSwitchLabel)
-        val swPerf = v.findViewById<Switch>(R.id.swPerfToggle)
+        val btnOff = v.findViewById<TextView>(R.id.btnModeOff)
+        val btnStd = v.findViewById<TextView>(R.id.btnModeStd)
+        val btnOn = v.findViewById<TextView>(R.id.btnModeOn)
         val btnBoost = v.findViewById<TextView>(R.id.btnBoostAction)
         val graph = v.findViewById<RealtimeGraphView>(R.id.realtimeGraph)
-        val isPerf = (currentPerfMode == SystemTweaks.PerfMode.PERFORMANCE)
-        if (swPerf.isChecked != isPerf) swPerf.isChecked = isPerf
-        tvSwitchLbl.text = if (isPerf) "Performa" else "Seimbang"
-        tvSwitchLbl.setTextColor(Color.parseColor(if (isPerf) "#FF7A18" else "#1C7EFF"))
-        btnBoost.text = if (isPerf) "Hentikan" else "Boost"
-        btnBoost.setTextColor(Color.parseColor(if (isPerf) "#FF7A18" else "#1C7EFF"))
-        graph.setPerfTheme(isPerf)
 
-        if (isPerf) {
-            headerBg.setImageResource(R.drawable.bg_panel_perf)
-            icPerf.setBackgroundResource(R.drawable.bg_circle_active_orange)
-            icBal.setBackgroundResource(R.drawable.bg_circle_dark)
-            tvPerf.setTextColor(Color.parseColor("#FF7A18"))
-            tvBal.setTextColor(Color.parseColor("#A5AAB2"))
-            try {
-                lottieLight.setAnimation("game_turbo_box_mode_change/red_light.json")
-                lottieLight.repeatCount = 0
-                lottieLight.playAnimation()
-            } catch (_: Throwable) {}
-        } else {
-            headerBg.setImageResource(R.drawable.bg_panel_balanced)
-            icPerf.setBackgroundResource(R.drawable.bg_circle_dark)
-            icBal.setBackgroundResource(R.drawable.bg_circle_active_blue)
-            tvPerf.setTextColor(Color.parseColor("#A5AAB2"))
-            tvBal.setTextColor(Color.parseColor("#1C7EFF"))
-            try {
-                lottieLight.setAnimation("game_turbo_box_mode_change/blue_light.json")
-                lottieLight.repeatCount = 0
-                lottieLight.playAnimation()
-            } catch (_: Throwable) {}
+        when (currentPerfMode) {
+            SystemTweaks.PerfMode.OFF -> {
+                tvSwitchLbl.text = "Mati"
+                tvSwitchLbl.setTextColor(Color.parseColor("#8A94A6"))
+                accentLine.setBackgroundColor(Color.parseColor("#8A94A6"))
+                btnOff.setBackgroundResource(R.drawable.bg_inner_grid_card)
+                btnOff.setTextColor(Color.parseColor("#FFFFFF"))
+                btnStd.setBackgroundResource(R.drawable.bg_chip_dark)
+                btnStd.setTextColor(Color.parseColor("#8A94A6"))
+                btnOn.setBackgroundResource(R.drawable.bg_chip_dark)
+                btnOn.setTextColor(Color.parseColor("#8A94A6"))
+                btnBoost.text = "Boost"
+                btnBoost.setTextColor(Color.parseColor("#1C7EFF"))
+                graph.setThemeColor("#8A94A6")
+                headerBg.setImageResource(R.drawable.bg_panel_balanced)
+                icPerf.setBackgroundResource(R.drawable.bg_circle_dark)
+                icBal.setBackgroundResource(R.drawable.bg_circle_dark)
+                tvPerf.setTextColor(Color.parseColor("#A5AAB2"))
+                tvBal.setTextColor(Color.parseColor("#A5AAB2"))
+            }
+            SystemTweaks.PerfMode.PERFORMANCE -> {
+                tvSwitchLbl.text = "Nyala"
+                tvSwitchLbl.setTextColor(Color.parseColor("#FF7A18"))
+                accentLine.setBackgroundColor(Color.parseColor("#FF7A18"))
+                btnOff.setBackgroundResource(R.drawable.bg_chip_dark)
+                btnOff.setTextColor(Color.parseColor("#8A94A6"))
+                btnStd.setBackgroundResource(R.drawable.bg_chip_dark)
+                btnStd.setTextColor(Color.parseColor("#8A94A6"))
+                btnOn.setBackgroundResource(R.drawable.bg_chip_active_orange)
+                btnOn.setTextColor(Color.parseColor("#FFFFFF"))
+                btnBoost.text = "Hentikan"
+                btnBoost.setTextColor(Color.parseColor("#FF7A18"))
+                graph.setThemeColor("#FF7A18")
+                headerBg.setImageResource(R.drawable.bg_panel_perf)
+                icPerf.setBackgroundResource(R.drawable.bg_circle_active_orange)
+                icBal.setBackgroundResource(R.drawable.bg_circle_dark)
+                tvPerf.setTextColor(Color.parseColor("#FF7A18"))
+                tvBal.setTextColor(Color.parseColor("#A5AAB2"))
+            }
+            else -> {
+                tvSwitchLbl.text = "Seimbang"
+                tvSwitchLbl.setTextColor(Color.parseColor("#1C7EFF"))
+                accentLine.setBackgroundColor(Color.parseColor("#1C7EFF"))
+                btnOff.setBackgroundResource(R.drawable.bg_chip_dark)
+                btnOff.setTextColor(Color.parseColor("#8A94A6"))
+                btnStd.setBackgroundResource(R.drawable.bg_chip_active_cyan)
+                btnStd.setTextColor(Color.parseColor("#FFFFFF"))
+                btnOn.setBackgroundResource(R.drawable.bg_chip_dark)
+                btnOn.setTextColor(Color.parseColor("#8A94A6"))
+                btnBoost.text = "Boost"
+                btnBoost.setTextColor(Color.parseColor("#1C7EFF"))
+                graph.setThemeColor("#1C7EFF")
+                headerBg.setImageResource(R.drawable.bg_panel_balanced)
+                icPerf.setBackgroundResource(R.drawable.bg_circle_dark)
+                icBal.setBackgroundResource(R.drawable.bg_circle_active_blue)
+                tvPerf.setTextColor(Color.parseColor("#A5AAB2"))
+                tvBal.setTextColor(Color.parseColor("#1C7EFF"))
+            }
         }
     }
 
@@ -915,7 +894,6 @@ class TurboOverlayService : Service() {
             lastDetectedGamePkg = fg
         }
 
-        // Thermal Safety Guard: jika CPU >= 82C atau Baterai >= 45C saat Performance, otomatis turunkan ke Seimbang
         if (currentPerfMode == SystemTweaks.PerfMode.PERFORMANCE &&
             (snap.cpuTempC >= 82f || snap.batteryTempC >= 45f)
         ) {

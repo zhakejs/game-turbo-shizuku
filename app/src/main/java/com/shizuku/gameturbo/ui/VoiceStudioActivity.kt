@@ -98,20 +98,34 @@ class VoiceStudioActivity : AppCompatActivity() {
             }
         }
 
-        findViewById<Button>(R.id.btnResetDsp).setOnClickListener {
-            sbPitch.progress = 12
-            sbGate.progress = 15
-            sbGain.progress = 0
-            sbEqLow.progress = 12
-            sbEqMid.progress = 12
-            sbEqHigh.progress = 12
-            swNs.isChecked = true
-            swAec.isChecked = true
-            swReverb.isChecked = false
-            swBypass.isChecked = false
-            pushConfig()
+        findViewById<Button>(R.id.btnPresetAsli).setOnClickListener {
+            applyPreset(pitchSt = 0, gateDb = -58, gainDb = 0, eqL = 0, eqM = 0, eqH = 0)
+        }
+        findViewById<Button>(R.id.btnPresetPerempuan).setOnClickListener {
+            applyPreset(pitchSt = 6, gateDb = -56, gainDb = 0, eqL = -10, eqM = 8, eqH = 0)
+        }
+        findViewById<Button>(R.id.btnPresetWanita).setOnClickListener {
+            applyPreset(pitchSt = 5, gateDb = -56, gainDb = 0, eqL = -8, eqM = 6, eqH = 1)
         }
 
+        findViewById<Button>(R.id.btnResetDsp).setOnClickListener {
+            applyPreset(pitchSt = 0, gateDb = -56, gainDb = 0, eqL = 0, eqM = 0, eqH = 0)
+        }
+
+        pushConfig()
+    }
+
+    private fun applyPreset(pitchSt: Int, gateDb: Int, gainDb: Int, eqL: Int, eqM: Int, eqH: Int) {
+        sbPitch.progress = (pitchSt + 12).coerceIn(0, 24)
+        sbGate.progress = (gateDb + 60).coerceIn(0, 60)
+        sbGain.progress = gainDb.coerceIn(0, 18)
+        sbEqLow.progress = (eqL + 12).coerceIn(0, 24)
+        sbEqMid.progress = (eqM + 12).coerceIn(0, 24)
+        sbEqHigh.progress = (eqH + 12).coerceIn(0, 24)
+        swNs.isChecked = false
+        swAec.isChecked = false
+        swReverb.isChecked = false
+        swBypass.isChecked = false
         pushConfig()
     }
 
@@ -159,9 +173,9 @@ class VoiceStudioActivity : AppCompatActivity() {
         tvPitch.text = "Tune / Pitch: ${if (pitch > 0) "+" else ""}${pitch.toInt()} st"
         tvGate.text = "Noise Gate: ${gate.toInt()} dB"
         tvGain.text = "Input Gain: +${gain.toInt()} dB"
-        tvEqLow.text = "EQ Low (Bass): ${if (eqL > 0) "+" else ""}$eqL dB"
-        tvEqMid.text = "EQ Mid (Vokal): ${if (eqM > 0) "+" else ""}$eqM dB"
-        tvEqHigh.text = "EQ High (Treble): ${if (eqH > 0) "+" else ""}$eqH dB"
+        tvEqLow.text = "EQ Low (Bass 200Hz): ${if (eqL > 0) "+" else ""}$eqL dB"
+        tvEqMid.text = "EQ Mid (Vokal 1kHz): ${if (eqM > 0) "+" else ""}$eqM dB"
+        tvEqHigh.text = "EQ High (Treble 4kHz): ${if (eqH > 0) "+" else ""}$eqH dB"
 
         engine.updateConfig(
             VoiceDspConfig(

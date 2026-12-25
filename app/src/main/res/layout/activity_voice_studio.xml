@@ -24,7 +24,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="2dp"
-            android:text="Atur Pitch, Noise Gate, Gain, EQ &amp; Reverb secara real-time (pakai headset saat tes monitor)"
+            android:text="Engine DSP baru: Hann Pitch Shifter + Smooth Noise Gate + Formant EQ (pakai headset)"
             android:textColor="#99FFFFFF"
             android:textSize="12sp" />
 
@@ -37,6 +37,46 @@
             android:text="Mulai Tes Monitor Suara"
             android:textColor="#FFFFFF"
             android:textStyle="bold" />
+
+        <!-- Preset Cepat -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="10dp"
+            android:orientation="horizontal">
+
+            <Button
+                android:id="@+id/btnPresetAsli"
+                android:layout_width="0dp"
+                android:layout_height="38dp"
+                android:layout_weight="1"
+                android:backgroundTint="#1E2636"
+                android:text="Asli"
+                android:textColor="#FFFFFF"
+                android:textSize="11sp" />
+
+            <Button
+                android:id="@+id/btnPresetPerempuan"
+                android:layout_width="0dp"
+                android:layout_height="38dp"
+                android:layout_weight="1"
+                android:layout_marginStart="6dp"
+                android:backgroundTint="#1C7EFF"
+                android:text="Perempuan"
+                android:textColor="#FFFFFF"
+                android:textSize="11sp" />
+
+            <Button
+                android:id="@+id/btnPresetWanita"
+                android:layout_width="0dp"
+                android:layout_height="38dp"
+                android:layout_weight="1"
+                android:layout_marginStart="6dp"
+                android:backgroundTint="#1E2636"
+                android:text="Wanita"
+                android:textColor="#FFFFFF"
+                android:textSize="11sp" />
+        </LinearLayout>
 
         <!-- Tune / Pitch -->
         <TextView
@@ -60,7 +100,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="10dp"
-            android:text="Noise Gate: -45 dB"
+            android:text="Noise Gate: -56 dB"
             android:textColor="#00D4FF"
             android:textSize="13sp" />
         <SeekBar
@@ -68,7 +108,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:max="60"
-            android:progress="15" />
+            android:progress="4" />
 
         <!-- Input Gain -->
         <TextView
@@ -92,7 +132,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="10dp"
-            android:text="EQ Low (Bass): 0 dB"
+            android:text="EQ Low (Bass 200Hz): 0 dB"
             android:textColor="#FFB84D"
             android:textSize="13sp" />
         <SeekBar
@@ -107,7 +147,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="8dp"
-            android:text="EQ Mid (Vokal): 0 dB"
+            android:text="EQ Mid (Vokal 1kHz): 0 dB"
             android:textColor="#FFB84D"
             android:textSize="13sp" />
         <SeekBar
@@ -122,7 +162,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="8dp"
-            android:text="EQ High (Treble): 0 dB"
+            android:text="EQ High (Treble 4kHz): 0 dB"
             android:textColor="#FFB84D"
             android:textSize="13sp" />
         <SeekBar
@@ -138,7 +178,7 @@
             android:layout_width="match_parent"
             android:layout_height="44dp"
             android:layout_marginTop="10dp"
-            android:checked="true"
+            android:checked="false"
             android:text="Noise Suppression (Peredam Bising)"
             android:textColor="#FFFFFF" />
 
@@ -146,7 +186,7 @@
             android:id="@+id/swAec"
             android:layout_width="match_parent"
             android:layout_height="44dp"
-            android:checked="true"
+            android:checked="false"
             android:text="Echo Cancellation (Anti Gema)"
             android:textColor="#FFFFFF" />
 

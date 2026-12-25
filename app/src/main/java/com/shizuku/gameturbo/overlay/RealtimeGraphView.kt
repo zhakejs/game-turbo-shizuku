@@ -14,10 +14,10 @@ class RealtimeGraphView @JvmOverloads constructor(
     attrs: AttributeSet? = null
 ) : View(context, attrs) {
 
-    private val maxPoints = 36
+    private val maxPoints = 32
     private val fpsPoints = ArrayDeque<Float>(maxPoints)
     private var maxScaleFps = 60f
-    private var perfTheme = false
+    private var lineColor = Color.parseColor("#1C7EFF")
 
     private val gridPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         color = Color.argb(65, 200, 210, 225)
@@ -27,11 +27,16 @@ class RealtimeGraphView @JvmOverloads constructor(
     }
 
     private val fpsPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = Color.parseColor("#1C7EFF")
+        color = lineColor
         strokeWidth = 3.2f
         style = Paint.Style.STROKE
         strokeCap = Paint.Cap.ROUND
         strokeJoin = Paint.Join.ROUND
+    }
+
+    private val fillPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = Color.argb(38, 28, 126, 255)
+        style = Paint.Style.FILL
     }
 
     private val axisPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
@@ -41,12 +46,19 @@ class RealtimeGraphView @JvmOverloads constructor(
     }
 
     private val path = Path()
+    private val fillPath = Path()
     private val gridPath = Path()
 
-    fun setPerfTheme(isPerf: Boolean) {
-        perfTheme = isPerf
-        fpsPaint.color = Color.parseColor(if (isPerf) "#FF7A18" else "#1C7EFF")
+    fun setThemeColor(hexColor: String) {
+        val c = Color.parseColor(hexColor)
+        lineColor = c
+        fpsPaint.color = c
+        fillPaint.color = Color.argb(38, Color.red(c), Color.green(c), Color.blue(c))
         invalidate()
+    }
+
+    fun setPerfTheme(isPerf: Boolean) {
+        setThemeColor(if (isPerf) "#FF7A18" else "#1C7EFF")
     }
 
     fun addSample(fps: Int, cpuPercent: Int, cpuTempC: Float) {
@@ -88,13 +100,26 @@ class RealtimeGraphView @JvmOverloads constructor(
 
         if (fpsPoints.size < 2) return
         path.reset()
+        fillPath.reset()
         val stepX = (plotW - 10f) / (maxPoints - 1).toFloat()
         val startX = 2f
+        var lastX = startX
         fpsPoints.forEachIndexed { idx, v ->
             val x = startX + idx * stepX
             val y = yBot - usableH * v
-            if (idx == 0) path.moveTo(x, y) else path.lineTo(x, y)
+            lastX = x
+            if (idx == 0) {
+                path.moveTo(x, y)
+                fillPath.moveTo(x, yBot)
+                fillPath.lineTo(x, y)
+            } else {
+                path.lineTo(x, y)
+                fillPath.lineTo(x, y)
+            }
         }
+        fillPath.lineTo(lastX, yBot)
+        fillPath.close()
+        canvas.drawPath(fillPath, fillPaint)
         canvas.drawPath(path, fpsPaint)
     }
 }

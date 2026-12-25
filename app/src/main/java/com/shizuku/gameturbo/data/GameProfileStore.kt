@@ -107,6 +107,16 @@ class GameProfileStore(context: Context) {
         prefs.edit().putBoolean("auto_restore", enabled).apply()
     }
 
+    fun getHandleY(isLandscape: Boolean, defaultY: Int): Int {
+        val key = if (isLandscape) "handle_y_land" else "handle_y_port"
+        return prefs.getInt(key, defaultY)
+    }
+
+    fun setHandleY(isLandscape: Boolean, y: Int) {
+        val key = if (isLandscape) "handle_y_land" else "handle_y_port"
+        prefs.edit().putInt(key, y).apply()
+    }
+
     fun loadTopGamesSet(): Set<String> {
         return try {
             val raw = context.assets.open("top_200_games.json").bufferedReader().use { it.readText() }

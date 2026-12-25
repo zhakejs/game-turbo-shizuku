@@ -5,7 +5,7 @@ import android.content.Context
 
 object SystemTweaks {
 
-    enum class PerfMode { STANDARD, PERFORMANCE, BATTERY }
+    enum class PerfMode { OFF, STANDARD, PERFORMANCE, BATTERY }
 
     fun setRefreshRate(hz: Int): Boolean {
         val cmd = if (hz <= 0) {
@@ -59,6 +59,18 @@ object SystemTweaks {
             PerfMode.STANDARD -> {
                 sb.append("settings put system speed_mode 0; ")
                 sb.append("settings put secure speed_mode_enable 0; ")
+                sb.append("settings put system screen_game_mode 1; ")
+                sb.append("settings put secure gb_boosting 0; ")
+                if (safePkg.isNotEmpty()) {
+                    sb.append("settings put secure gb_boosting_pkg_name ").append(safePkg).append("; ")
+                    sb.append("cmd game mode standard ").append(safePkg).append("; ")
+                    sb.append("cmd game set --downscale disable ").append(safePkg).append("; ")
+                }
+                sb.append("cmd power set-fixed-performance-mode-enabled false")
+            }
+            PerfMode.OFF -> {
+                sb.append("settings put system speed_mode 0; ")
+                sb.append("settings put secure speed_mode_enable 0; ")
                 sb.append("settings put system screen_game_mode 0; ")
                 sb.append("settings put secure gb_boosting 0; ")
                 sb.append("settings put secure gb_boosting_pkg_name null; ")
@@ -97,18 +109,18 @@ object SystemTweaks {
         sb.append("settings put secure gb_boosting_pkg_name null; ")
         sb.append("cmd power set-fixed-performance-mode-enabled false")
         if (safePkg.isNotEmpty()) {
-            sb.append("; cmd game reset ").append(safePkg)
+            sb.append("; cmd game mode standard ").append(safePkg)
+            sb.append("; cmd game set --downscale disable ").append(safePkg)
         }
         return ShizukuBridge.exec(sb.toString()) != null
     }
 
-    fun setDndEnabled(context: Context, enabled: Boolean): Boolean {
+    fun setDndEnabled(context: Context, enable: Boolean): Boolean {
         return try {
-            val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager
-                ?: return false
+            val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
             if (!nm.isNotificationPolicyAccessGranted) return false
             nm.setInterruptionFilter(
-                if (enabled) NotificationManager.INTERRUPTION_FILTER_PRIORITY
+                if (enable) NotificationManager.INTERRUPTION_FILTER_PRIORITY
                 else NotificationManager.INTERRUPTION_FILTER_ALL
             )
             true
@@ -118,7 +130,7 @@ object SystemTweaks {
     }
 
     private fun sanitizePkg(pkg: String): String {
-        val cleaned = pkg.trim()
-        return if (cleaned.matches(Regex("^[a-zA-Z0-9._]+$"))) cleaned else ""
+        val trimmed = pkg.trim()
+        return if (trimmed.matches(Regex("^[a-zA-Z0-9._]+$"))) trimmed else ""
     }
 }
