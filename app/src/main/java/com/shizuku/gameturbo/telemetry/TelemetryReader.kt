@@ -40,7 +40,7 @@ class TelemetryReader(context: Context) {
         prevSfTimeMs = -1L
     }
 
-    private val thermalRegex = Regex("""Temperature\{mValue=(-?[0-9.]+),\s*mType=\d+,\s*mName=([A-Z0-9_]+),\s*mStatus=(\d+)\}""")
+    private val thermalRegex = Regex("""Temperature[{]mValue=(-?[0-9.]+),\s*mType=\d+,\s*mName=([A-Z0-9_]+),\s*mStatus=(\d+)\}""")
     private val thermalStatusRegex = Regex("""Thermal Status:\s*(\d+)""")
     private val sfHexRegex = Regex("""Parcel\(\s*([0-9a-fA-F]{8})""")
     private val fgPkgRegex = Regex("""([a-zA-Z0-9_]+(?:\.[a-zA-Z0-9_]+)+)/""")
@@ -59,7 +59,7 @@ class TelemetryReader(context: Context) {
             append("echo __FREQ__; cat /sys/devices/system/cpu/cpu0/cpufreq/scaling_cur_freq 2>/dev/null; ")
             append("echo __MEM__; head -n 3 /proc/meminfo 2>/dev/null; ")
             append("echo __SF__; service call SurfaceFlinger 1013 2>/dev/null; ")
-            append("echo __TH__; dumpsys thermalservice 2>/dev/null | grep -E 'Thermal Status:|Current temperatures from HAL:|Temperature\{' ; ")
+            append("echo __TH__; dumpsys thermalservice 2>/dev/null | grep -E 'Thermal Status:|Current temperatures from HAL:|Temperature[{]' ; ")
             append("echo __HZ__; settings get system peak_refresh_rate 2>/dev/null; ")
             append("echo __FG__; dumpsys window displays 2>/dev/null | grep -E 'mCurrentFocus|mFocusedApp' | head -n 6")
         }

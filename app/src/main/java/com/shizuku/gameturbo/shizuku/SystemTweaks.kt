@@ -39,7 +39,7 @@ object SystemTweaks {
                 if (safePkg.isNotEmpty()) {
                     sb.append("settings put secure gb_boosting_pkg_name ").append(safePkg).append("; ")
                     sb.append("cmd game mode performance ").append(safePkg).append("; ")
-                    val safeRatio = downscaleRatio?.trim()?.takeIf { it.matches(Regex("^0\.[3-9][0-9]?$")) }
+                    val safeRatio = downscaleRatio?.trim()?.takeIf { it.matches(Regex("""^0\.[3-9][0-9]?$""")) }
                     if (safeRatio != null) {
                         sb.append("cmd game set --downscale ").append(safeRatio).append(" ").append(safePkg).append("; ")
                     }
