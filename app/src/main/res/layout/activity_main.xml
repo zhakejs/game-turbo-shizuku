@@ -2,346 +2,658 @@
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="#0B0E14"
-    android:fitsSystemWindows="true">
+    android:background="#05080F">
 
-    <ScrollView
+    <!-- ========================================================= -->
+    <!-- 1. LAYAR UTAMA GAME SPACE HORIZONTAL (1:1 194741.jpg)     -->
+    <!-- ========================================================= -->
+    <LinearLayout
+        android:id="@+id/viewGameSpace"
         android:layout_width="match_parent"
+        android:fitsSystemWindows="true"
         android:layout_height="match_parent"
-        android:fillViewport="true">
+        android:orientation="vertical"
+        android:paddingHorizontal="20dp"
+        android:paddingVertical="12dp">
 
+        <!-- TOP BAR: Baterai % + CPU % + Shizuku badge | Kanan: + dan Gear -->
         <LinearLayout
             android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:orientation="vertical"
-            android:padding="18dp">
+            android:layout_height="38dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
 
-            <FrameLayout
-                android:layout_width="match_parent"
-                android:layout_height="112dp"
-                android:background="@drawable/bg_card_matrix"
-                android:padding="14dp">
-
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="match_parent"
-                    android:gravity="center_vertical"
-                    android:orientation="horizontal">
-
-                    <ImageView
-                        android:layout_width="52dp"
-                        android:layout_height="52dp"
-                        android:src="@drawable/ic_launcher_game_turbo"
-                        android:contentDescription="@null" />
-
-                    <LinearLayout
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_weight="1"
-                        android:layout_marginStart="14dp"
-                        android:orientation="vertical">
-
-                        <TextView
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="GAME TURBO"
-                            android:textColor="#1E88FF"
-                            android:textSize="21sp"
-                            android:textStyle="bold"
-                            android:letterSpacing="0.06" />
-
-                        <TextView
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="Game Space • Shizuku • Freeform Dock"
-                            android:textColor="#CCFFFFFF"
-                            android:textSize="11.5sp" />
-                    </LinearLayout>
-                </LinearLayout>
-            </FrameLayout>
-
-            <!-- Kartu Daftar Game (Game Space seperti Game Turbo bawaan) -->
-            <LinearLayout
-                android:layout_width="match_parent"
+            <TextView
+                android:id="@+id/tvTopBattery"
+                android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="14dp"
+                android:text="BAT --%"
+                android:textColor="#D5DCE6"
+                android:textSize="12sp" />
+
+            <TextView
+                android:id="@+id/tvTopCpu"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="18dp"
+                android:text="CPU 0%"
+                android:textColor="#D5DCE6"
+                android:textSize="12sp" />
+
+            <TextView
+                android:id="@+id/tvTopShizuku"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="18dp"
                 android:background="@drawable/bg_chip_dark"
-                android:orientation="vertical"
-                android:padding="12dp">
+                android:paddingHorizontal="9dp"
+                android:paddingVertical="3dp"
+                android:text="Shizuku: Memeriksa..."
+                android:textColor="#1C7EFF"
+                android:textSize="10.5sp" />
+
+            <View
+                android:layout_width="0dp"
+                android:layout_height="1dp"
+                android:layout_weight="1" />
+
+            <TextView
+                android:id="@+id/btnTopAddGame"
+                android:layout_width="36dp"
+                android:layout_height="36dp"
+                android:gravity="center"
+                android:text="+"
+                android:textColor="#FFFFFF"
+                android:textSize="26sp"
+                android:textStyle="bold" />
+
+            <ImageView
+                android:id="@+id/btnTopSettings"
+                android:layout_width="36dp"
+                android:layout_height="36dp"
+                android:layout_marginStart="12dp"
+                android:padding="7dp"
+                android:src="@drawable/ic_gt_settings"
+                android:tint="#FFFFFF"
+                android:contentDescription="Setelan" />
+        </LinearLayout>
+
+        <!-- BODY 3 KOLOM: Kiri Daftar Game | Tengah Kartu Showcase | Kanan Tombol Biru Mainkan -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:layout_marginTop="8dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <!-- KOLOM KIRI: Daftar Game Vertikal -->
+            <ScrollView
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="0.28"
+                android:scrollbars="none">
 
                 <LinearLayout
+                    android:id="@+id/gameListLeftContainer"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:gravity="center_vertical"
-                    android:orientation="horizontal">
+                    android:orientation="vertical"
+                    android:paddingVertical="12dp" />
+            </ScrollView>
 
-                    <TextView
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_weight="1"
-                        android:text="Game Saya (Ketuk untuk Masuk Game)"
-                        android:textColor="#FFFFFF"
-                        android:textSize="13sp"
-                        android:textStyle="bold" />
+            <!-- KOLOM TENGAH: Kartu Showcase Game Terpilih -->
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="0.46"
+                android:layout_marginHorizontal="14dp"
+                android:layout_marginVertical="6dp"
+                android:background="@drawable/bg_inner_grid_card"
+                android:gravity="center"
+                android:orientation="vertical"
+                android:padding="16dp">
 
-                    <TextView
-                        android:id="@+id/btnPickGames"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:background="@drawable/bg_chip_active_cyan"
-                        android:paddingHorizontal="10dp"
-                        android:paddingVertical="4dp"
-                        android:text="+ Tambah"
-                        android:textColor="#FFFFFF"
-                        android:textSize="11sp"
-                        android:textStyle="bold" />
-                </LinearLayout>
+                <ImageView
+                    android:id="@+id/ivSelectedGameIcon"
+                    android:layout_width="76dp"
+                    android:layout_height="76dp"
+                    android:scaleType="fitCenter"
+                    android:src="@drawable/ic_launcher_game_turbo"
+                    android:contentDescription="@null" />
 
-                <HorizontalScrollView
+                <TextView
+                    android:id="@+id/tvSelectedGameName"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="10dp"
+                    android:gravity="center"
+                    android:maxLines="1"
+                    android:ellipsize="end"
+                    android:text="Pilih Game"
+                    android:textColor="#FFFFFF"
+                    android:textSize="17sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/tvSelectedGameSub"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp"
+                    android:gravity="center"
+                    android:text="Ketuk + di kanan atas untuk menambah game"
+                    android:textColor="#8E99A8"
+                    android:textSize="11sp" />
+
+                <!-- Baris pintasan cepat Mode & Hz di bawah kartu showcase -->
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="14dp"
+                    android:gravity="center"
+                    android:orientation="horizontal">
+
+                    <TextView
+                        android:id="@+id/chipQuickMode"
+                        android:layout_width="wrap_content"
+                        android:layout_height="26dp"
+                        android:background="@drawable/bg_chip_active_orange"
+                        android:gravity="center"
+                        android:paddingHorizontal="10dp"
+                        android:text="Performa"
+                        android:textColor="#FFFFFF"
+                        android:textSize="10.5sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/chipQuickHz"
+                        android:layout_width="wrap_content"
+                        android:layout_height="26dp"
+                        android:layout_marginStart="6dp"
+                        android:background="@drawable/bg_chip_active_cyan"
+                        android:gravity="center"
+                        android:paddingHorizontal="10dp"
+                        android:text="Auto Hz"
+                        android:textColor="#FFFFFF"
+                        android:textSize="10.5sp" />
+
+                    <TextView
+                        android:id="@+id/chipQuickSidebar"
+                        android:layout_width="wrap_content"
+                        android:layout_height="26dp"
+                        android:layout_marginStart="6dp"
+                        android:background="@drawable/bg_chip_dark"
+                        android:gravity="center"
+                        android:paddingHorizontal="10dp"
+                        android:text="Sidebar: OFF"
+                        android:textColor="#D2DCEB"
+                        android:textSize="10.5sp" />
+                </LinearLayout>
+            </LinearLayout>
+
+            <!-- KOLOM KANAN: Tombol Biru Besar "⚡ Mainkan" (1:1 194741.jpg) -->
+            <LinearLayout
+                android:id="@+id/btnPlaySelectedGame"
+                android:layout_width="0dp"
+                android:layout_height="112dp"
+                android:layout_weight="0.26"
+                android:background="@drawable/bg_play_blue"
+                android:gravity="center"
+                android:orientation="vertical"
+                android:paddingHorizontal="12dp">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="⚡ Mainkan"
+                    android:textColor="#FFFFFF"
+                    android:textSize="19sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp"
+                    android:gravity="center"
+                    android:text="Game Turbo dapat otomatis dihidupkan"
+                    android:textColor="#DDEEFF"
+                    android:textSize="10.5sp" />
+            </LinearLayout>
+        </LinearLayout>
+    </LinearLayout>
+
+    <!-- ========================================================= -->
+    <!-- 2. LAYAR TAMBAH PERMAINAN 2 KOLOM (1:1 194742.jpg)        -->
+    <!-- ========================================================= -->
+    <LinearLayout
+        android:id="@+id/viewAddGames"
+        android:layout_width="match_parent"
+        android:fitsSystemWindows="true"
+        android:layout_height="match_parent"
+        android:background="#08101D"
+        android:orientation="vertical"
+        android:paddingHorizontal="20dp"
+        android:paddingVertical="12dp"
+        android:visibility="gone">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="40dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <TextView
+                android:id="@+id/btnBackFromAddGames"
+                android:layout_width="34dp"
+                android:layout_height="34dp"
+                android:gravity="center"
+                android:text="‹"
+                android:textColor="#B8C4D4"
+                android:textSize="26sp" />
+
+            <TextView
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:layout_marginStart="4dp"
+                android:text="Tambah permainan"
+                android:textColor="#C8D2E0"
+                android:textSize="16sp" />
+
+            <EditText
+                android:id="@+id/etSearchApps"
+                android:layout_width="220dp"
+                android:layout_height="34dp"
+                android:background="@drawable/bg_chip_dark"
+                android:hint="Cari aplikasi..."
+                android:imeOptions="actionSearch"
+                android:inputType="text"
+                android:maxLines="1"
+                android:paddingHorizontal="12dp"
+                android:textColor="#FFFFFF"
+                android:textColorHint="#7B8798"
+                android:textSize="12sp" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:layout_marginTop="10dp"
+            android:orientation="horizontal">
+
+            <!-- Kolom Kiri: Sudah ditambahkan -->
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1"
+                android:layout_marginEnd="12dp"
+                android:orientation="vertical">
+
+                <TextView
+                    android:id="@+id/tvAddedCount"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:paddingBottom="6dp"
+                    android:text="0 permainan ditambahkan"
+                    android:textColor="#8A95A5"
+                    android:textSize="11.5sp" />
+
+                <ScrollView
+                    android:layout_width="match_parent"
+                    android:layout_height="0dp"
+                    android:layout_weight="1"
                     android:scrollbars="none">
 
                     <LinearLayout
-                        android:id="@+id/gameSpaceContainer"
-                        android:layout_width="wrap_content"
+                        android:id="@+id/addedGamesContainer"
+                        android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:orientation="horizontal" />
-                </HorizontalScrollView>
-
-                <TextView
-                    android:id="@+id/tvGameSpaceEmpty"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="6dp"
-                    android:text="Belum ada game terdeteksi. Ketuk + Tambah untuk memilih game."
-                    android:textColor="#9AA4B2"
-                    android:textSize="11.5sp"
-                    android:visibility="gone" />
+                        android:orientation="vertical" />
+                </ScrollView>
             </LinearLayout>
 
-            <!-- Kartu Setelan Saat Masuk Game -->
+            <!-- Kolom Kanan: Belum ditambahkan -->
             <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="12dp"
-                android:background="@drawable/bg_chip_dark"
-                android:orientation="vertical"
-                android:padding="12dp">
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1"
+                android:layout_marginStart="12dp"
+                android:orientation="vertical">
 
                 <TextView
+                    android:id="@+id/tvUnaddedCount"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:text="Setelan Otomatis Saat Masuk Game"
-                    android:textColor="#FFFFFF"
-                    android:textSize="13sp"
-                    android:textStyle="bold" />
+                    android:paddingBottom="6dp"
+                    android:text="0 permainan belum ditambahkan"
+                    android:textColor="#8A95A5"
+                    android:textSize="11.5sp" />
 
-                <LinearLayout
+                <ScrollView
                     android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="8dp"
-                    android:orientation="horizontal">
+                    android:layout_height="0dp"
+                    android:layout_weight="1"
+                    android:scrollbars="none">
 
-                    <TextView
-                        android:id="@+id/btnLaunchModeBal"
-                        android:layout_width="0dp"
-                        android:layout_height="34dp"
-                        android:layout_weight="1"
-                        android:background="@drawable/bg_chip_dark"
-                        android:gravity="center"
-                        android:text="Mode Seimbang"
-                        android:textColor="#FFFFFF"
-                        android:textSize="11.5sp" />
-
-                    <TextView
-                        android:id="@+id/btnLaunchModePerf"
-                        android:layout_width="0dp"
-                        android:layout_height="34dp"
-                        android:layout_weight="1"
-                        android:layout_marginStart="8dp"
-                        android:background="@drawable/bg_chip_active_orange"
-                        android:gravity="center"
-                        android:text="Mode Performance"
-                        android:textColor="#FFFFFF"
-                        android:textSize="11.5sp"
-                        android:textStyle="bold" />
-                </LinearLayout>
-
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="8dp"
-                    android:orientation="horizontal">
-
-                    <TextView
-                        android:id="@+id/btnLaunchHzAuto"
-                        android:layout_width="0dp"
-                        android:layout_height="30dp"
-                        android:layout_weight="1"
-                        android:background="@drawable/bg_chip_active_cyan"
-                        android:gravity="center"
-                        android:text="Auto Hz"
-                        android:textColor="#FFFFFF"
-                        android:textSize="11sp" />
-
-                    <TextView
-                        android:id="@+id/btnLaunchHz60"
-                        android:layout_width="0dp"
-                        android:layout_height="30dp"
-                        android:layout_weight="1"
-                        android:layout_marginStart="6dp"
-                        android:background="@drawable/bg_chip_dark"
-                        android:gravity="center"
-                        android:text="60Hz"
-                        android:textColor="#FFFFFF"
-                        android:textSize="11sp" />
-
-                    <TextView
-                        android:id="@+id/btnLaunchHz90"
-                        android:layout_width="0dp"
-                        android:layout_height="30dp"
-                        android:layout_weight="1"
-                        android:layout_marginStart="6dp"
-                        android:background="@drawable/bg_chip_dark"
-                        android:gravity="center"
-                        android:text="90Hz"
-                        android:textColor="#FFFFFF"
-                        android:textSize="11sp" />
-
-                    <TextView
-                        android:id="@+id/btnLaunchHz120"
-                        android:layout_width="0dp"
-                        android:layout_height="30dp"
-                        android:layout_weight="1"
-                        android:layout_marginStart="6dp"
-                        android:background="@drawable/bg_chip_dark"
-                        android:gravity="center"
-                        android:text="120Hz"
-                        android:textColor="#00D4FF"
-                        android:textSize="11sp"
-                        android:textStyle="bold" />
-                </LinearLayout>
-
-                <Switch
-                    android:id="@+id/swAutoClearRam"
-                    android:layout_width="match_parent"
-                    android:layout_height="40dp"
-                    android:layout_marginTop="6dp"
-                    android:text="Otomatis Bersihkan RAM saat Masuk Game"
-                    android:textColor="#DDE3EA"
-                    android:textSize="12sp" />
+                    <LinearLayout
+                        android:id="@+id/unaddedGamesContainer"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical" />
+                </ScrollView>
             </LinearLayout>
+        </LinearLayout>
+    </LinearLayout>
 
-            <!-- Status Shizuku & Overlay -->
+    <!-- ========================================================= -->
+    <!-- 3. LAYAR SETELAN 2 KOLOM NAVY (1:1 194743.jpg-194746.jpg) -->
+    <!-- ========================================================= -->
+    <LinearLayout
+        android:id="@+id/viewSettings"
+        android:layout_width="match_parent"
+        android:fitsSystemWindows="true"
+        android:layout_height="match_parent"
+        android:background="#08101D"
+        android:orientation="horizontal"
+        android:visibility="gone">
+
+        <!-- Sidebar Kiri Setelan -->
+        <LinearLayout
+            android:layout_width="185dp"
+            android:layout_height="match_parent"
+            android:background="#0B1424"
+            android:orientation="vertical"
+            android:paddingVertical="12dp">
+
             <LinearLayout
+                android:id="@+id/btnBackFromSettings"
                 android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="12dp"
-                android:background="@drawable/bg_chip_dark"
-                android:orientation="vertical"
-                android:padding="12dp">
+                android:layout_height="38dp"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingHorizontal="12dp">
 
                 <TextView
-                    android:id="@+id/tvStatusShizuku"
-                    android:layout_width="match_parent"
+                    android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="Shizuku: Memeriksa..."
-                    android:textColor="#FFFFFF"
-                    android:textSize="12.5sp" />
+                    android:text="‹"
+                    android:textColor="#C4D0E0"
+                    android:textSize="26sp" />
 
                 <TextView
-                    android:id="@+id/tvStatusOverlay"
-                    android:layout_width="match_parent"
+                    android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="5dp"
-                    android:text="Izin Overlay: Memeriksa..."
-                    android:textColor="#CCCCCC"
-                    android:textSize="12.5sp" />
+                    android:layout_marginStart="8dp"
+                    android:maxLines="1"
+                    android:ellipsize="end"
+                    android:text="Setelan percepat"
+                    android:textColor="#C4D0E0"
+                    android:textSize="14sp" />
             </LinearLayout>
 
-            <Button
-                android:id="@+id/btnToggleOverlay"
+            <TextView
+                android:id="@+id/tabSetGeneral"
                 android:layout_width="match_parent"
-                android:layout_height="50dp"
+                android:layout_height="44dp"
                 android:layout_marginTop="12dp"
-                android:backgroundTint="#1E88FF"
-                android:text="Aktifkan Sidebar Game Turbo"
-                android:textColor="#FFFFFF"
+                android:background="@drawable/bg_tab_selected_navy"
+                android:gravity="center_vertical"
+                android:paddingHorizontal="16dp"
+                android:text="Setelan umum"
+                android:textColor="#2088FF"
+                android:textSize="13sp"
                 android:textStyle="bold" />
 
-            <Button
-                android:id="@+id/btnConnectShizuku"
-                android:layout_width="match_parent"
-                android:layout_height="46dp"
-                android:layout_marginTop="8dp"
-                android:backgroundTint="#1E2636"
-                android:text="Hubungkan / Minta Izin Shizuku"
-                android:textColor="#00D4FF" />
-
-            <Button
-                android:id="@+id/btnGrantOverlay"
-                android:layout_width="match_parent"
-                android:layout_height="46dp"
-                android:layout_marginTop="8dp"
-                android:backgroundTint="#1E2636"
-                android:text="Buka Izin Tampil di Atas Aplikasi"
-                android:textColor="#FFFFFF" />
-
-            <Button
-                android:id="@+id/btnGrantDnd"
-                android:layout_width="match_parent"
-                android:layout_height="46dp"
-                android:layout_marginTop="8dp"
-                android:backgroundTint="#1E2636"
-                android:text="Buka Izin Mode Fokus (DND)"
-                android:textColor="#FFFFFF" />
-
-            <Button
-                android:id="@+id/btnPickDockApps"
-                android:layout_width="match_parent"
-                android:layout_height="46dp"
-                android:layout_marginTop="8dp"
-                android:backgroundTint="#1E2636"
-                android:text="Pilih Aplikasi Dock Multitasking"
-                android:textColor="#00FF9D" />
-
-            <Button
-                android:id="@+id/btnOpenVoiceStudio"
-                android:layout_width="match_parent"
-                android:layout_height="46dp"
-                android:layout_marginTop="8dp"
-                android:backgroundTint="#1E2636"
-                android:text="Buka Voice Tuner &amp; DSP Studio"
-                android:textColor="#FFAA00" />
-
-            <Switch
-                android:id="@+id/swAutoRestore"
+            <TextView
+                android:id="@+id/tabSetPerf"
                 android:layout_width="match_parent"
                 android:layout_height="44dp"
-                android:layout_marginTop="10dp"
-                android:text="Auto-Restore Hz &amp; Performa saat Sidebar Dimatikan"
-                android:textColor="#FFFFFF"
-                android:textSize="12sp" />
+                android:gravity="center_vertical"
+                android:paddingHorizontal="16dp"
+                android:text="Mode Performa"
+                android:textColor="#8A95A5"
+                android:textSize="13sp" />
 
-            <Button
-                android:id="@+id/btnResetFactory"
+            <TextView
+                android:id="@+id/tabSetDnd"
                 android:layout_width="match_parent"
                 android:layout_height="44dp"
-                android:layout_marginTop="8dp"
-                android:backgroundTint="#2A1C1C"
-                android:text="Reset Setelan Hz &amp; Performa ke Default Pabrik"
-                android:textColor="#FF7777" />
+                android:gravity="center_vertical"
+                android:paddingHorizontal="16dp"
+                android:text="Game - Jangan ganggu"
+                android:textColor="#8A95A5"
+                android:textSize="13sp" />
         </LinearLayout>
-    </ScrollView>
 
-    <!-- Animasi Masuk APK & Boost Masuk Game Resmi HyperOS (Lottie startUpAnimation.json) -->
+        <!-- Konten Kanan Setelan -->
+        <ScrollView
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:paddingHorizontal="24dp"
+            android:paddingVertical="16dp"
+            android:scrollbars="none">
+
+            <FrameLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content">
+
+                <!-- TAB 1: Setelan umum -->
+                <LinearLayout
+                    android:id="@+id/paneSetGeneral"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical">
+
+                    <Switch
+                        android:id="@+id/swGameTurboSidebar"
+                        android:layout_width="match_parent"
+                        android:layout_height="52dp"
+                        android:text="Game Turbo (Aktifkan Sidebar Overlay)"
+                        android:textColor="#FFFFFF"
+                        android:textSize="14sp" />
+
+                    <TextView
+                        android:id="@+id/tvSetShizukuStatus"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="2dp"
+                        android:text="Shizuku: Memeriksa..."
+                        android:textColor="#1C7EFF"
+                        android:textSize="12sp" />
+
+                    <TextView
+                        android:id="@+id/btnSetConnectShizuku"
+                        android:layout_width="match_parent"
+                        android:layout_height="46dp"
+                        android:layout_marginTop="10dp"
+                        android:gravity="center_vertical"
+                        android:text="Hubungkan / Minta Izin Shizuku   ›"
+                        android:textColor="#FFFFFF"
+                        android:textSize="14sp" />
+
+                    <TextView
+                        android:id="@+id/btnSetAddGames"
+                        android:layout_width="match_parent"
+                        android:layout_height="46dp"
+                        android:gravity="center_vertical"
+                        android:text="Tambah permainan   ›"
+                        android:textColor="#FFFFFF"
+                        android:textSize="14sp" />
+
+                    <TextView
+                        android:id="@+id/btnSetPickDock"
+                        android:layout_width="match_parent"
+                        android:layout_height="46dp"
+                        android:gravity="center_vertical"
+                        android:text="Pilih aplikasi Dock Multitasking   ›"
+                        android:textColor="#FFFFFF"
+                        android:textSize="14sp" />
+
+                    <TextView
+                        android:id="@+id/btnSetVoiceStudio"
+                        android:layout_width="match_parent"
+                        android:layout_height="46dp"
+                        android:gravity="center_vertical"
+                        android:text="Voice Tuner &amp; DSP Studio   ›"
+                        android:textColor="#FFAA00"
+                        android:textSize="14sp" />
+                </LinearLayout>
+
+                <!-- TAB 2: Mode Performa -->
+                <LinearLayout
+                    android:id="@+id/paneSetPerf"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:visibility="gone">
+
+                    <Switch
+                        android:id="@+id/swSetLaunchPerf"
+                        android:layout_width="match_parent"
+                        android:layout_height="52dp"
+                        android:text="Pengoptimalan performa (Mode Performance)"
+                        android:textColor="#FFFFFF"
+                        android:textSize="14sp" />
+
+                    <Switch
+                        android:id="@+id/swSetAutoClearRam"
+                        android:layout_width="match_parent"
+                        android:layout_height="52dp"
+                        android:text="Otomatis bersihkan RAM saat masuk game"
+                        android:textColor="#FFFFFF"
+                        android:textSize="14sp" />
+
+                    <Switch
+                        android:id="@+id/swSetAutoRestore"
+                        android:layout_width="match_parent"
+                        android:layout_height="52dp"
+                        android:text="Auto-Restore Hz &amp; Performa saat Sidebar dimatikan"
+                        android:textColor="#FFFFFF"
+                        android:textSize="14sp" />
+
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="10dp"
+                        android:text="Target Refresh Rate saat masuk game"
+                        android:textColor="#8A95A5"
+                        android:textSize="12sp" />
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp"
+                        android:orientation="horizontal">
+
+                        <TextView
+                            android:id="@+id/btnSetHzAuto"
+                            android:layout_width="0dp"
+                            android:layout_height="34dp"
+                            android:layout_weight="1"
+                            android:background="@drawable/bg_chip_active_cyan"
+                            android:gravity="center"
+                            android:text="Auto"
+                            android:textColor="#FFFFFF"
+                            android:textSize="12sp" />
+
+                        <TextView
+                            android:id="@+id/btnSetHz60"
+                            android:layout_width="0dp"
+                            android:layout_height="34dp"
+                            android:layout_weight="1"
+                            android:layout_marginStart="8dp"
+                            android:background="@drawable/bg_chip_dark"
+                            android:gravity="center"
+                            android:text="60Hz"
+                            android:textColor="#FFFFFF"
+                            android:textSize="12sp" />
+
+                        <TextView
+                            android:id="@+id/btnSetHz90"
+                            android:layout_width="0dp"
+                            android:layout_height="34dp"
+                            android:layout_weight="1"
+                            android:layout_marginStart="8dp"
+                            android:background="@drawable/bg_chip_dark"
+                            android:gravity="center"
+                            android:text="90Hz"
+                            android:textColor="#FFFFFF"
+                            android:textSize="12sp" />
+
+                        <TextView
+                            android:id="@+id/btnSetHz120"
+                            android:layout_width="0dp"
+                            android:layout_height="34dp"
+                            android:layout_weight="1"
+                            android:layout_marginStart="8dp"
+                            android:background="@drawable/bg_chip_dark"
+                            android:gravity="center"
+                            android:text="120Hz"
+                            android:textColor="#1C7EFF"
+                            android:textSize="12sp"
+                            android:textStyle="bold" />
+                    </LinearLayout>
+
+                    <TextView
+                        android:id="@+id/btnSetResetFactory"
+                        android:layout_width="match_parent"
+                        android:layout_height="46dp"
+                        android:layout_marginTop="12dp"
+                        android:gravity="center_vertical"
+                        android:text="Reset setelan Hz &amp; performa ke default pabrik   ›"
+                        android:textColor="#FF7777"
+                        android:textSize="13.5sp" />
+                </LinearLayout>
+
+                <!-- TAB 3: Game - Jangan ganggu & Izin -->
+                <LinearLayout
+                    android:id="@+id/paneSetDnd"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:visibility="gone">
+
+                    <TextView
+                        android:id="@+id/tvSetOverlayStatus"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="Izin Overlay: Memeriksa..."
+                        android:textColor="#8A95A5"
+                        android:textSize="12sp" />
+
+                    <TextView
+                        android:id="@+id/btnSetGrantOverlay"
+                        android:layout_width="match_parent"
+                        android:layout_height="48dp"
+                        android:layout_marginTop="6dp"
+                        android:gravity="center_vertical"
+                        android:text="Izin Tampil di Atas Aplikasi Lain   ›"
+                        android:textColor="#FFFFFF"
+                        android:textSize="14sp" />
+
+                    <TextView
+                        android:id="@+id/btnSetGrantDnd"
+                        android:layout_width="match_parent"
+                        android:layout_height="48dp"
+                        android:gravity="center_vertical"
+                        android:text="Izin Mode Fokus (Jangan Ganggu / DND)   ›"
+                        android:textColor="#FFFFFF"
+                        android:textSize="14sp" />
+                </LinearLayout>
+            </FrameLayout>
+        </ScrollView>
+    </LinearLayout>
+
+    <!-- ========================================================= -->
+    <!-- 4. ANIMASI MASUK APK & BOOST GAME RESMI (Lottie 60 FPS)   -->
+    <!-- ========================================================= -->
     <FrameLayout
         android:id="@+id/introSplashOverlay"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:background="#FA06090F"
+        android:background="#FA05080F"
         android:clickable="true"
         android:focusable="true">
 
@@ -350,17 +662,17 @@
             android:layout_width="match_parent"
             android:layout_height="match_parent"
             android:layout_gravity="center"
-            android:scaleType="fitCenter" />
+            android:scaleType="centerCrop" />
 
         <TextView
             android:id="@+id/introSubText"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_gravity="bottom|center_horizontal"
-            android:layout_marginBottom="48dp"
+            android:layout_marginBottom="26dp"
             android:text="Memuat Game Space..."
             android:textColor="#CCFFFFFF"
-            android:textSize="13sp"
+            android:textSize="12.5sp"
             android:textStyle="bold" />
     </FrameLayout>
 </FrameLayout>

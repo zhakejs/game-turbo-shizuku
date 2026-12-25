@@ -167,9 +167,11 @@ class TurboOverlayService : Service() {
         super.onConfigurationChanged(newConfig)
         handleView?.let { hv ->
             handleParams?.let { hp ->
-                val (_, shLive) = FreeformLauncher.getLiveScreenSize(this)
-                val maxY = (shLive - 140).coerceAtLeast(100)
-                hp.y = hp.y.coerceIn(80, maxY)
+                val (swLive, shLive) = FreeformLauncher.getLiveScreenSize(this)
+                val isLand = swLive > shLive
+                val minY = if (isLand) 36 else 120
+                val maxY = (shLive - 140).coerceAtLeast(minY + 40)
+                hp.y = if (isLand) 56 else hp.y.coerceIn(minY, maxY)
                 try {
                     windowManager.updateViewLayout(hv, hp)
                 } catch (_: Throwable) {
@@ -246,7 +248,8 @@ class TurboOverlayService : Service() {
         ).apply {
             gravity = Gravity.TOP or Gravity.START
             x = 0
-            y = 260
+            val (swInit, shInit) = FreeformLauncher.getLiveScreenSize(this@TurboOverlayService)
+            y = if (swInit > shInit) 56 else 220
             applyCutoutMode(this)
         }
 
@@ -278,7 +281,7 @@ class TurboOverlayService : Service() {
                         movedVert = true
                         val (_, shLive) = FreeformLauncher.getLiveScreenSize(this)
                         val maxY = (shLive - 140).coerceAtLeast(100)
-                        params.y = (startY + dy.toInt()).coerceIn(80, maxY)
+                        params.y = (startY + dy.toInt()).coerceIn(36, maxY)
                         try {
                             windowManager.updateViewLayout(v, params)
                         } catch (_: Throwable) {

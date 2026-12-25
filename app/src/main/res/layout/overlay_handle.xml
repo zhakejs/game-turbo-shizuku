@@ -2,13 +2,13 @@
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="wrap_content"
     android:layout_height="wrap_content"
-    android:paddingStart="0dp"
+    android:paddingStart="2dp"
     android:paddingEnd="10dp"
     android:paddingTop="6dp"
     android:paddingBottom="6dp">
 
     <View
-        android:layout_width="6dp"
-        android:layout_height="68dp"
+        android:layout_width="3.5dp"
+        android:layout_height="56dp"
         android:background="@drawable/bg_handle_pill" />
 </FrameLayout>
