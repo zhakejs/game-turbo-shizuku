@@ -11,6 +11,7 @@ import android.media.audiofx.AcousticEchoCanceler
 import android.media.audiofx.Equalizer
 import android.media.audiofx.NoiseSuppressor
 import android.media.audiofx.PresetReverb
+import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.math.log10
 import kotlin.math.pow
 import kotlin.math.sqrt
@@ -33,6 +34,7 @@ class VoiceDspEngine {
 
     private val sampleRate = 44100
     private val effectLock = Any()
+    private val lifecycleLock = Any()
 
     @Volatile
     private var running = false
@@ -56,7 +58,7 @@ class VoiceDspEngine {
     fun isRunning(): Boolean = running
 
     @SuppressLint("MissingPermission")
-    fun start(): Boolean {
+    fun start(): Boolean = synchronized(lifecycleLock) {
         if (running) return true
         val minRec = AudioRecord.getMinBufferSize(
             sampleRate,
@@ -83,7 +85,7 @@ class VoiceDspEngine {
             return false
         }
         if (recorder.state != AudioRecord.STATE_INITIALIZED) {
-            recorder.release()
+            try { recorder.release() } catch (_: Throwable) {}
             return false
         }
 
@@ -106,7 +108,12 @@ class VoiceDspEngine {
                 .setTransferMode(AudioTrack.MODE_STREAM)
                 .build()
         } catch (_: Throwable) {
-            recorder.release()
+            try { recorder.release() } catch (_: Throwable) {}
+            return false
+        }
+        if (track.state != AudioTrack.STATE_INITIALIZED) {
+            try { track.release() } catch (_: Throwable) {}
+            try { recorder.release() } catch (_: Throwable) {}
             return false
         }
 
@@ -120,8 +127,13 @@ class VoiceDspEngine {
             Equalizer(0, track.audioSessionId)
         } catch (_: Throwable) { null }
         val rev = try {
-            PresetReverb(0, track.audioSessionId)
+            PresetReverb(0, 0).also { r ->
+                track.attachAuxEffect(r.id)
+                track.setAuxEffectSendLevel(0f)
+            }
         } catch (_: Throwable) { null }
+
+        val releasedFlag = AtomicBoolean(false)
 
         synchronized(effectLock) {
             audioRecorder = recorder
@@ -138,7 +150,7 @@ class VoiceDspEngine {
             track.play()
         } catch (_: Throwable) {
             running = false
-            releaseSession(recorder, track, ns, aec, eq, rev)
+            releaseSession(releasedFlag, recorder, track, ns, aec, eq, rev)
             return false
         }
         applyTrackEffects()
@@ -161,7 +173,7 @@ class VoiceDspEngine {
             } catch (_: Throwable) {
             } finally {
                 running = false
-                releaseSession(recorder, track, ns, aec, eq, rev)
+                releaseSession(releasedFlag, recorder, track, ns, aec, eq, rev)
             }
         }.apply {
             name = "GameTurbo-VoiceDSP"
@@ -170,20 +182,21 @@ class VoiceDspEngine {
         return true
     }
 
-    fun stop() {
+    fun stop() = synchronized(lifecycleLock) {
         running = false
         synchronized(effectLock) {
             try { audioRecorder?.stop() } catch (_: Throwable) {}
             try { audioTrack?.pause(); audioTrack?.flush() } catch (_: Throwable) {}
         }
         try {
-            thread?.join(500)
+            thread?.join(600)
         } catch (_: Throwable) {
         }
         thread = null
     }
 
     private fun releaseSession(
+        releasedFlag: AtomicBoolean,
         recorder: AudioRecord,
         track: AudioTrack,
         ns: NoiseSuppressor?,
@@ -191,6 +204,7 @@ class VoiceDspEngine {
         eq: Equalizer?,
         rev: PresetReverb?
     ) {
+        if (!releasedFlag.compareAndSet(false, true)) return
         synchronized(effectLock) {
             if (audioRecorder === recorder) audioRecorder = null
             if (audioTrack === track) audioTrack = null
@@ -270,6 +284,7 @@ class VoiceDspEngine {
                     val active = !cfg.bypass && cfg.reverbPreset != PresetReverb.PRESET_NONE
                     rev.preset = if (active) cfg.reverbPreset else PresetReverb.PRESET_NONE
                     rev.enabled = active
+                    track?.setAuxEffectSendLevel(if (active) 0.55f else 0f)
                 } catch (_: Throwable) {
                 }
             }

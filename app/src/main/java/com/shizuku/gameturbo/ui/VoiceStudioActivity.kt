@@ -121,12 +121,16 @@ class VoiceStudioActivity : AppCompatActivity() {
         grantResults: IntArray
     ) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
-        if (requestCode == 3001 && grantResults.isNotEmpty() && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
-            pushConfig()
-            if (engine.start()) {
-                btnToggle.text = "Hentikan Monitor Suara"
+        if (requestCode == 3001) {
+            if (grantResults.isNotEmpty() && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
+                pushConfig()
+                if (engine.start()) {
+                    btnToggle.text = "Hentikan Monitor Suara"
+                } else {
+                    Toast.makeText(this, "Gagal membuka audio DSP", Toast.LENGTH_SHORT).show()
+                }
             } else {
-                Toast.makeText(this, "Gagal membuka audio DSP", Toast.LENGTH_SHORT).show()
+                Toast.makeText(this, "Izin mikrofon ditolak", Toast.LENGTH_SHORT).show()
             }
         }
     }

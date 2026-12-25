@@ -3,7 +3,9 @@ package com.shizuku.gameturbo.telemetry
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
+import android.hardware.display.DisplayManager
 import android.os.BatteryManager
+import android.view.Display
 import com.shizuku.gameturbo.shizuku.ShizukuBridge
 import kotlin.math.roundToInt
 
@@ -75,7 +77,8 @@ class TelemetryReader(context: Context) {
         val (ramUsed, ramTotal, ramPct) = parseMemInfo(sections["MEM"].orEmpty())
         val fps = parseSurfaceFlingerFps(sections["SF"].orEmpty(), nowMs)
         val thermal = parseThermalHal(sections["TH"].orEmpty(), 0f)
-        val hz = sections["HZ"].orEmpty().trim().toFloatOrNull()?.roundToInt() ?: 60
+        val rawHz = sections["HZ"].orEmpty().trim().toFloatOrNull()?.roundToInt() ?: 0
+        val hz = if (rawHz in 30..144) rawHz else readLiveDisplayHz()
         val fgPkg = parseForegroundPkg(sections["FG"].orEmpty())
 
         return TelemetrySnapshot(
@@ -211,6 +214,16 @@ class TelemetryReader(context: Context) {
             }
         }
         return ""
+    }
+
+    private fun readLiveDisplayHz(): Int {
+        return try {
+            val dm = context.getSystemService(Context.DISPLAY_SERVICE) as? DisplayManager
+            val hz = dm?.getDisplay(Display.DEFAULT_DISPLAY)?.refreshRate?.roundToInt() ?: 60
+            if (hz in 30..144) hz else 60
+        } catch (_: Throwable) {
+            60
+        }
     }
 
     private fun readBatteryTempApi(): Float {

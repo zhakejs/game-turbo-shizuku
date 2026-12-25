@@ -3,10 +3,9 @@ package com.shizuku.gameturbo.overlay
 import android.content.Context
 import android.graphics.Canvas
 import android.graphics.Color
-import android.graphics.LinearGradient
+import android.graphics.DashPathEffect
 import android.graphics.Paint
 import android.graphics.Path
-import android.graphics.Shader
 import android.util.AttributeSet
 import android.view.View
 
@@ -17,48 +16,42 @@ class RealtimeGraphView @JvmOverloads constructor(
 
     private val maxPoints = 36
     private val fpsPoints = ArrayDeque<Float>(maxPoints)
-    private val cpuPoints = ArrayDeque<Float>(maxPoints)
-    private val tempPoints = ArrayDeque<Float>(maxPoints)
+    private var maxScaleFps = 60f
+    private var perfTheme = false
 
     private val gridPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = Color.argb(45, 255, 255, 255)
-        strokeWidth = 1f
+        color = Color.argb(65, 200, 210, 225)
+        strokeWidth = 1.2f
+        style = Paint.Style.STROKE
+        pathEffect = DashPathEffect(floatArrayOf(6f, 6f), 0f)
     }
 
     private val fpsPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = Color.parseColor("#00FF9D")
-        strokeWidth = 3f
+        color = Color.parseColor("#1C7EFF")
+        strokeWidth = 3.2f
         style = Paint.Style.STROKE
+        strokeCap = Paint.Cap.ROUND
+        strokeJoin = Paint.Join.ROUND
     }
 
-    private val cpuPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = Color.parseColor("#00D4FF")
-        strokeWidth = 2.5f
-        style = Paint.Style.STROKE
-    }
-
-    private val tempPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = Color.parseColor("#FF6B00")
-        strokeWidth = 2.5f
-        style = Paint.Style.STROKE
-    }
-
-    private val fillPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        style = Paint.Style.FILL
-    }
-
-    private val labelPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = Color.argb(200, 220, 230, 240)
+    private val axisPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = Color.parseColor("#8A929E")
         textSize = 20f
+        textAlign = Paint.Align.RIGHT
     }
 
     private val path = Path()
-    private val fillPath = Path()
+    private val gridPath = Path()
+
+    fun setPerfTheme(isPerf: Boolean) {
+        perfTheme = isPerf
+        fpsPaint.color = Color.parseColor(if (isPerf) "#FF7A18" else "#1C7EFF")
+        invalidate()
+    }
 
     fun addSample(fps: Int, cpuPercent: Int, cpuTempC: Float) {
-        push(fpsPoints, (fps / 120f).coerceIn(0f, 1f))
-        push(cpuPoints, (cpuPercent / 100f).coerceIn(0f, 1f))
-        push(tempPoints, ((cpuTempC - 25f) / 65f).coerceIn(0f, 1f))
+        if (fps > 65) maxScaleFps = 120f
+        push(fpsPoints, (fps / maxScaleFps).coerceIn(0f, 1f))
         invalidate()
     }
 
@@ -67,78 +60,41 @@ class RealtimeGraphView @JvmOverloads constructor(
         q.addLast(value)
     }
 
-    override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
-        super.onSizeChanged(w, h, oldw, oldh)
-        if (h > 0) {
-            fillPaint.shader = LinearGradient(
-                0f, 28f, 0f, h.toFloat(),
-                Color.argb(70, 0, 255, 157),
-                Color.argb(0, 0, 255, 157),
-                Shader.TileMode.CLAMP
-            )
-        }
-    }
-
     override fun onDraw(canvas: Canvas) {
         super.onDraw(canvas)
         val w = width.toFloat()
         val h = height.toFloat()
         if (w <= 0f || h <= 0f) return
 
-        val rows = 3
-        for (i in 1..rows) {
-            val y = h * i / (rows + 1)
-            canvas.drawLine(0f, y, w, y, gridPaint)
+        val rightAxisMargin = 42f
+        val plotW = (w - rightAxisMargin).coerceAtLeast(40f)
+        val padTop = 14f
+        val padBottom = 10f
+        val usableH = (h - padTop - padBottom).coerceAtLeast(16f)
+
+        val topVal = maxScaleFps.toInt()
+        val midVal = topVal / 2
+        val yTop = padTop
+        val yMid = padTop + usableH * 0.5f
+        val yBot = padTop + usableH
+
+        for ((yy, lbl) in listOf(yTop to "$topVal", yMid to "$midVal", yBot to "0")) {
+            gridPath.reset()
+            gridPath.moveTo(0f, yy)
+            gridPath.lineTo(plotW - 6f, yy)
+            canvas.drawPath(gridPath, gridPaint)
+            canvas.drawText(lbl, w - 2f, yy + 6f, axisPaint)
         }
 
-        drawSeries(canvas, fpsPoints, fpsPaint, fill = true, w = w, h = h)
-        drawSeries(canvas, cpuPoints, cpuPaint, fill = false, w = w, h = h)
-        drawSeries(canvas, tempPoints, tempPaint, fill = false, w = w, h = h)
-
-        labelPaint.color = Color.parseColor("#00FF9D")
-        canvas.drawText("FPS", 8f, 22f, labelPaint)
-        labelPaint.color = Color.parseColor("#00D4FF")
-        canvas.drawText("CPU%", 58f, 22f, labelPaint)
-        labelPaint.color = Color.parseColor("#FF6B00")
-        canvas.drawText("TEMP", 122f, 22f, labelPaint)
-    }
-
-    private fun drawSeries(
-        canvas: Canvas,
-        data: ArrayDeque<Float>,
-        paint: Paint,
-        fill: Boolean,
-        w: Float,
-        h: Float
-    ) {
-        if (data.size < 2) return
+        if (fpsPoints.size < 2) return
         path.reset()
-        fillPath.reset()
-        val padTop = 28f
-        val padBottom = 6f
-        val usableH = (h - padTop - padBottom).coerceAtLeast(10f)
-        val stepX = w / (maxPoints - 1).toFloat()
-        val startX = w - (data.size - 1) * stepX
-
-        data.forEachIndexed { idx, v ->
+        val stepX = (plotW - 10f) / (maxPoints - 1).toFloat()
+        val startX = 2f
+        fpsPoints.forEachIndexed { idx, v ->
             val x = startX + idx * stepX
-            val y = padTop + usableH * (1f - v)
-            if (idx == 0) {
-                path.moveTo(x, y)
-                if (fill) {
-                    fillPath.moveTo(x, h)
-                    fillPath.lineTo(x, y)
-                }
-            } else {
-                path.lineTo(x, y)
-                if (fill) fillPath.lineTo(x, y)
-            }
+            val y = yBot - usableH * v
+            if (idx == 0) path.moveTo(x, y) else path.lineTo(x, y)
         }
-        if (fill) {
-            fillPath.lineTo(w, h)
-            fillPath.close()
-            canvas.drawPath(fillPath, fillPaint)
-        }
-        canvas.drawPath(path, paint)
+        canvas.drawPath(path, fpsPaint)
     }
 }

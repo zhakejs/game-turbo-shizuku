@@ -26,19 +26,14 @@ jobs:
         with:
           gradle-version: '8.7'
 
-      - name: Generate consistent release keystore
+      - name: Verify persistent release keystore
         run: |
-          keytool -genkeypair -v \
-            -keystore /tmp/gameturbo-release.jks \
-            -storepass gameturbo2026 \
-            -keypass gameturbo2026 \
-            -alias gameturbo \
-            -keyalg RSA -keysize 2048 -validity 10000 \
-            -dname "CN=Game Turbo, OU=Personal, O=PocoC85, L=Wonogiri, C=ID"
+          test -f app/gameturbo-release.jks
+          keytool -list -keystore app/gameturbo-release.jks -storepass gameturbo2026 -alias gameturbo
 
       - name: Build Signed Release APK
         env:
-          KEYSTORE_PATH: /tmp/gameturbo-release.jks
+          KEYSTORE_PATH: ${{ github.workspace }}/app/gameturbo-release.jks
           KEYSTORE_PASSWORD: gameturbo2026
           KEY_ALIAS: gameturbo
           KEY_PASSWORD: gameturbo2026
@@ -47,11 +42,11 @@ jobs:
       - name: Rename APK
         run: |
           mkdir -p dist
-          cp app/build/outputs/apk/release/app-release.apk dist/GameTurbo-v1.0.0.apk
+          cp app/build/outputs/apk/release/app-release.apk dist/GameTurbo-v1.6.0.apk
 
       - name: Upload APK Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: GameTurbo-v1.0.0-APK
-          path: dist/GameTurbo-v1.0.0.apk
+          name: GameTurbo-v1.6.0-APK
+          path: dist/GameTurbo-v1.6.0.apk
           retention-days: 30

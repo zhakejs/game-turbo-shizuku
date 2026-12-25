@@ -1,12 +1,18 @@
 package com.shizuku.gameturbo.shizuku
 
+import android.content.Context
 import android.os.Process
+import androidx.annotation.Keep
 import java.io.BufferedReader
 import java.io.InputStreamReader
 import java.util.concurrent.TimeUnit
 import kotlin.system.exitProcess
 
-class ShizukuShellService : IShellService.Stub() {
+@Keep
+class ShizukuShellService() : IShellService.Stub() {
+
+    @Keep
+    constructor(context: Context) : this()
 
     override fun destroy() {
         exitProcess(0)

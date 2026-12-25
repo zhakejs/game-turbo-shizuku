@@ -26,6 +26,10 @@ object ShizukuBridge {
     @Volatile
     private var lastBindAttemptMs = 0L
 
+    @Volatile
+    var lastError: String = ""
+        private set
+
     private val statusListeners = CopyOnWriteArrayList<(Boolean) -> Unit>()
     private val readerExecutor = Executors.newCachedThreadPool { r ->
         Thread(r, "GameTurbo-ShizukuIO").apply { isDaemon = true }
@@ -39,7 +43,8 @@ object ShizukuBridge {
                 Array<String>::class.java,
                 String::class.java
             ).apply { isAccessible = true }
-        } catch (_: Throwable) {
+        } catch (e: Throwable) {
+            lastError = "reflect:${e.javaClass.simpleName}"
             null
         }
     }
@@ -60,6 +65,7 @@ object ShizukuBridge {
             } else {
                 null
             }
+            if (shellService != null) lastError = ""
             notifyListeners()
         }
 
@@ -72,6 +78,7 @@ object ShizukuBridge {
 
     private val permissionListener = Shizuku.OnRequestPermissionResultListener { requestCode, grantResult ->
         if (requestCode == REQUEST_CODE && grantResult == PackageManager.PERMISSION_GRANTED) {
+            lastError = ""
             bindServiceIfReady()
         }
         notifyListeners()
@@ -98,7 +105,8 @@ object ShizukuBridge {
             Shizuku.addRequestPermissionResultListener(permissionListener)
             Shizuku.addBinderReceivedListenerSticky(binderReceivedListener)
             Shizuku.addBinderDeadListener(binderDeadListener)
-        } catch (_: Throwable) {
+        } catch (e: Throwable) {
+            lastError = "init:${e.javaClass.simpleName}"
         }
     }
 
@@ -128,16 +136,19 @@ object ShizukuBridge {
         }
     }
 
+    fun isUsingUserService(): Boolean {
+        val svc = shellService ?: return false
+        return try {
+            svc.asBinder().pingBinder()
+        } catch (_: Throwable) {
+            shellService = null
+            false
+        }
+    }
+
     // Connected if UserService is bound OR direct Shizuku.newProcess is ready with granted permission
     fun isConnected(): Boolean {
-        val svc = shellService
-        if (svc != null) {
-            try {
-                if (svc.asBinder().pingBinder()) return true
-            } catch (_: Throwable) {
-                shellService = null
-            }
-        }
+        if (isUsingUserService()) return true
         return hasPermission() && newProcessMethod != null
     }
 
@@ -154,7 +165,8 @@ object ShizukuBridge {
             } else {
                 Shizuku.requestPermission(REQUEST_CODE)
             }
-        } catch (_: Throwable) {
+        } catch (e: Throwable) {
+            lastError = "req:${e.javaClass.simpleName}"
             notifyListeners()
         }
     }
@@ -168,8 +180,9 @@ object ShizukuBridge {
         lastBindAttemptMs = now
         try {
             Shizuku.bindUserService(userServiceArgs, connection)
-        } catch (_: Throwable) {
+        } catch (e: Throwable) {
             isBinding = false
+            lastError = "bind:${e.javaClass.simpleName}"
         }
     }
 
@@ -186,7 +199,7 @@ object ShizukuBridge {
                 shellService = null
             }
         }
-        // Fast path 2: Direct Shizuku.newProcess (works on HyperOS 3 even if UserService is blocked!)
+        // Fast path 2: Direct Shizuku.newProcess (works on HyperOS 3 even if UserService is blocked)
         if (!hasPermission()) return null
         val method = newProcessMethod ?: return null
         var proc: Process? = null
@@ -209,17 +222,39 @@ object ShizukuBridge {
                 } catch (_: Throwable) {
                 }
             }
-            val finished = proc.waitFor(4, TimeUnit.SECONDS)
-            if (!finished) proc.destroyForcibly()
-            try { readFuture.get(500, TimeUnit.MILLISECONDS) } catch (_: Throwable) { readFuture.cancel(true) }
+            // IMPORTANT: Do NOT call proc.waitFor(4, TimeUnit.SECONDS)!
+            // ShizukuRemoteProcess does not override Process.waitFor(long, TimeUnit) and its exitValue()
+            // throws IllegalArgumentException instead of IllegalThreadStateException, crashing waitFor(timeout).
+            // Use proc.waitFor() inside a Future with .get(4, SECONDS) instead.
+            val waitFuture = readerExecutor.submit<Int> {
+                try {
+                    pRef.waitFor()
+                } catch (_: Throwable) {
+                    -1
+                }
+            }
+            val finished = try {
+                waitFuture.get(4, TimeUnit.SECONDS)
+                true
+            } catch (_: Throwable) {
+                waitFuture.cancel(true)
+                false
+            }
+            if (!finished) {
+                try { proc.destroy() } catch (_: Throwable) {}
+            }
+            try { readFuture.get(600, TimeUnit.MILLISECONDS) } catch (_: Throwable) { readFuture.cancel(true) }
+            lastError = ""
             sb.toString().trimEnd()
-        } catch (_: Throwable) {
+        } catch (e: Throwable) {
+            val cause = e.cause ?: e
+            lastError = "exec:${cause.javaClass.simpleName}"
             null
         } finally {
             try { proc?.inputStream?.close() } catch (_: Throwable) {}
             try { proc?.errorStream?.close() } catch (_: Throwable) {}
             try { proc?.outputStream?.close() } catch (_: Throwable) {}
-            try { proc?.destroyForcibly() } catch (_: Throwable) {}
+            try { proc?.destroy() } catch (_: Throwable) {}
         }
     }
 

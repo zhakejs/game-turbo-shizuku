@@ -9,4 +9,5 @@
 .externalNativeBuild
 .cxx
 *.jks
+!app/gameturbo-release.jks
 *.keystore

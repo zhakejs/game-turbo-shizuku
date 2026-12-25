@@ -39,6 +39,42 @@ class GameProfileStore(context: Context) {
         prefs.edit().putStringSet("dock_apps", HashSet(pkgs)).apply()
     }
 
+    fun getGameList(): List<String> {
+        val saved = prefs.getStringSet("game_space_list", null)
+        if (saved != null) return saved.toList().sorted()
+        val known = loadTopGamesSet()
+        val pm = context.packageManager
+        return known.filter { pkg ->
+            try {
+                pm.getLaunchIntentForPackage(pkg) != null
+            } catch (_: Throwable) {
+                false
+            }
+        }.sorted()
+    }
+
+    fun setGameList(pkgs: Set<String>) {
+        prefs.edit().putStringSet("game_space_list", HashSet(pkgs)).apply()
+    }
+
+    fun getLaunchPerfMode(): Boolean = prefs.getBoolean("launch_perf_mode", true)
+
+    fun setLaunchPerfMode(perf: Boolean) {
+        prefs.edit().putBoolean("launch_perf_mode", perf).apply()
+    }
+
+    fun getLaunchTargetHz(): Int = prefs.getInt("launch_target_hz", 0)
+
+    fun setLaunchTargetHz(hz: Int) {
+        prefs.edit().putInt("launch_target_hz", hz).apply()
+    }
+
+    fun getAutoClearRamOnLaunch(): Boolean = prefs.getBoolean("launch_clear_ram", true)
+
+    fun setAutoClearRamOnLaunch(enabled: Boolean) {
+        prefs.edit().putBoolean("launch_clear_ram", enabled).apply()
+    }
+
     fun getWindowPreset(pkg: String): WindowSizePreset {
         val name = prefs.getString("win_size_$pkg", null) ?: return getDefaultWindowPreset()
         return try {

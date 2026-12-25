@@ -70,6 +70,16 @@ object FreeformLauncher {
             val cmd = "am start --windowingMode $WINDOWING_MODE_FREEFORM -f 0x18000000 -n '$compStr'"
             val res = ShizukuBridge.exec(cmd)
             if (res != null && !res.contains("Error", ignoreCase = true) && !res.startsWith("ERR:")) {
+                // Wait briefly for ActivityTaskManager to register the new task on Android 16, then clamp bounds
+                try { Thread.sleep(280L) } catch (_: Throwable) {}
+                val findCmd = "am stack list 2>/dev/null | grep '$packageName' | head -n 1; " +
+                    "dumpsys activity activities 2>/dev/null | grep -E 'Task\{.*$packageName|taskId=.*$packageName' | head -n 2"
+                val taskOut = ShizukuBridge.exec(findCmd).orEmpty()
+                val tid = Regex("""taskId=(\d+)""").find(taskOut)?.groupValues?.get(1)
+                    ?: Regex("""#(\d+)\s+type=""").find(taskOut)?.groupValues?.get(1)
+                if (!tid.isNullOrBlank()) {
+                    ShizukuBridge.exec("am task resize $tid ${bounds.left} ${bounds.top} ${bounds.right} ${bounds.bottom} 2>/dev/null")
+                }
                 return true
             }
         }

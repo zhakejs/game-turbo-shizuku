@@ -1,5 +1,4 @@
 <resources>
     <string name="app_name">Game Turbo</string>
     <string name="channel_overlay_name">Game Turbo Overlay</string>
-    <string name="accessibility_service_desc">Membantu deteksi game aktif dan dukungan multitasking jendela mengambang Game Turbo</string>
 </resources>

@@ -1,523 +1,623 @@
 <?xml version="1.0" encoding="utf-8"?>
-<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@drawable/bg_panel_surface"
-    android:padding="10dp">
+    android:clipChildren="true"
+    android:clipToPadding="true"
+    android:orientation="horizontal">
 
-    <ImageView
-        android:id="@+id/imgHeaderBg"
-        android:layout_width="match_parent"
-        android:layout_height="68dp"
-        android:alpha="0.45"
-        android:scaleType="fitXY"
-        android:src="@drawable/bg_panel_balanced"
-        android:contentDescription="@null" />
-
+    <!-- KOLOM PALING KIRI: Strip Vertikal Aplikasi Jendela Mengambang (seukuran tinggi kotak Game Turbo) -->
     <LinearLayout
-        android:layout_width="match_parent"
+        android:id="@+id/leftDockColumn"
+        android:layout_width="48dp"
         android:layout_height="match_parent"
-        android:orientation="vertical">
-
-        <!-- Header Bar persis Game Turbo bawaan (geser untuk pindah, geser ke pinggir kiri untuk tutup) -->
-        <LinearLayout
-            android:id="@+id/panelHeaderBar"
-            android:layout_width="match_parent"
-            android:layout_height="28dp"
-            android:gravity="center_vertical"
-            android:orientation="horizontal">
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="GAME TURBO"
-                android:textColor="#1E88FF"
-                android:textSize="13sp"
-                android:textStyle="bold"
-                android:letterSpacing="0.06" />
-
-            <TextView
-                android:id="@+id/tvFpsValue"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="8dp"
-                android:text="0 FPS"
-                android:textColor="#00FF9D"
-                android:textSize="12sp"
-                android:textStyle="bold" />
-
-            <TextView
-                android:id="@+id/tvHzStatus"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="5dp"
-                android:text="60Hz"
-                android:textColor="#00D4FF"
-                android:textSize="10sp" />
-
-            <TextView
-                android:id="@+id/tvShizukuBadge"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:gravity="end"
-                android:text="Shizuku"
-                android:textColor="#CCFFFFFF"
-                android:textSize="10sp" />
-        </LinearLayout>
-
-        <TextView
-            android:id="@+id/tvMiniTempLine"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="2dp"
-            android:text="CPU --.-°C | BAT --.-°C"
-            android:textColor="#FFAA00"
-            android:textSize="11sp"
-            android:visibility="gone" />
-
-        <ImageView
-            android:id="@+id/imgGlowBar"
-            android:layout_width="match_parent"
-            android:layout_height="5dp"
-            android:layout_marginTop="2dp"
-            android:scaleType="fitXY"
-            android:src="@drawable/glow_bar_blue"
-            android:contentDescription="@null" />
+        android:layout_marginEnd="6dp"
+        android:background="@drawable/bg_panel_surface"
+        android:clipChildren="true"
+        android:clipToPadding="true"
+        android:gravity="center_horizontal"
+        android:orientation="vertical"
+        android:paddingHorizontal="4dp"
+        android:paddingVertical="8dp">
 
         <ScrollView
-            android:id="@+id/panelBodyScroll"
             android:layout_width="match_parent"
             android:layout_height="0dp"
             android:layout_weight="1"
             android:scrollbars="none">
 
             <LinearLayout
+                android:id="@+id/dockAppContainer"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:orientation="vertical"
-                android:paddingBottom="10dp">
-
-                <!-- Kartu Sensor Akurat + Grafik Ringkas -->
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="4dp"
-                    android:background="@drawable/bg_chip_dark"
-                    android:orientation="vertical"
-                    android:padding="5dp">
-
-                    <LinearLayout
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:gravity="center_vertical"
-                        android:orientation="horizontal">
-
-                        <ImageView
-                            android:layout_width="13dp"
-                            android:layout_height="13dp"
-                            android:src="@drawable/ic_vec_temp_sensor"
-                            android:contentDescription="@null" />
-
-                        <TextView
-                            android:id="@+id/tvCpuTemp"
-                            android:layout_width="0dp"
-                            android:layout_height="wrap_content"
-                            android:layout_weight="1"
-                            android:layout_marginStart="4dp"
-                            android:text="CPU --.-°C | GPU --.-°C"
-                            android:textColor="#00FF9D"
-                            android:textSize="10.5sp"
-                            android:textStyle="bold" />
-
-                        <TextView
-                            android:id="@+id/tvBattTemp"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="BAT --.-°C"
-                            android:textColor="#DCE6F0"
-                            android:textSize="10sp" />
-                    </LinearLayout>
-
-                    <LinearLayout
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:orientation="horizontal">
-
-                        <TextView
-                            android:id="@+id/tvCpuLoad"
-                            android:layout_width="0dp"
-                            android:layout_height="wrap_content"
-                            android:layout_weight="1"
-                            android:text="CPU --%"
-                            android:textColor="#00D4FF"
-                            android:textSize="10sp" />
-
-                        <TextView
-                            android:id="@+id/tvRamLoad"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="RAM --%"
-                            android:textColor="#FFB84D"
-                            android:textSize="10sp" />
-                    </LinearLayout>
-
-                    <com.shizuku.gameturbo.overlay.RealtimeGraphView
-                        android:id="@+id/realtimeGraph"
-                        android:layout_width="match_parent"
-                        android:layout_height="36dp"
-                        android:layout_marginTop="2dp" />
-                </LinearLayout>
-
-                <!-- BARIS 1: Grid 4 Ikon Bulat ala Game Turbo Bawaan -->
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="8dp"
-                    android:orientation="horizontal">
-
-                    <!-- 1. Setelan Performa -->
-                    <LinearLayout
-                        android:id="@+id/btnModePerf"
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_weight="1"
-                        android:gravity="center_horizontal"
-                        android:orientation="vertical">
-
-                        <FrameLayout
-                            android:id="@+id/icBgPerf"
-                            android:layout_width="40dp"
-                            android:layout_height="40dp"
-                            android:background="@drawable/bg_circle_dark">
-                            <ImageView
-                                android:layout_width="20dp"
-                                android:layout_height="20dp"
-                                android:layout_gravity="center"
-                                android:src="@drawable/ic_boost_rocket"
-                                android:contentDescription="@null" />
-                        </FrameLayout>
-
-                        <TextView
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="3dp"
-                            android:maxLines="1"
-                            android:text="Performa"
-                            android:textColor="#DDE3EA"
-                            android:textSize="9.5sp" />
-                    </LinearLayout>
-
-                    <!-- 2. Bersihkan Memori -->
-                    <LinearLayout
-                        android:id="@+id/btnClearRam"
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_weight="1"
-                        android:gravity="center_horizontal"
-                        android:orientation="vertical">
-
-                        <FrameLayout
-                            android:layout_width="40dp"
-                            android:layout_height="40dp"
-                            android:background="@drawable/bg_circle_dark">
-                            <ImageView
-                                android:layout_width="20dp"
-                                android:layout_height="20dp"
-                                android:layout_gravity="center"
-                                android:src="@drawable/ic_clear_ram"
-                                android:contentDescription="@null" />
-                        </FrameLayout>
-
-                        <TextView
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="3dp"
-                            android:maxLines="1"
-                            android:text="Bersihkan"
-                            android:textColor="#DDE3EA"
-                            android:textSize="9.5sp" />
-                    </LinearLayout>
-
-                    <!-- 3. Pengubah Suara -->
-                    <LinearLayout
-                        android:id="@+id/btnVoiceWrap"
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_weight="1"
-                        android:gravity="center_horizontal"
-                        android:orientation="vertical">
-
-                        <FrameLayout
-                            android:id="@+id/icBgVoice"
-                            android:layout_width="40dp"
-                            android:layout_height="40dp"
-                            android:background="@drawable/bg_circle_dark">
-                            <ImageView
-                                android:layout_width="20dp"
-                                android:layout_height="20dp"
-                                android:layout_gravity="center"
-                                android:src="@drawable/ic_vec_voice_changer"
-                                android:contentDescription="@null" />
-                        </FrameLayout>
-
-                        <TextView
-                            android:id="@+id/btnVoiceMode"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="3dp"
-                            android:maxLines="1"
-                            android:text="Suara: Off"
-                            android:textColor="#DDE3EA"
-                            android:textSize="9.5sp" />
-                    </LinearLayout>
-
-                    <!-- 4. Jangan Ganggu (DND) -->
-                    <LinearLayout
-                        android:id="@+id/btnDnd"
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_weight="1"
-                        android:gravity="center_horizontal"
-                        android:orientation="vertical">
-
-                        <FrameLayout
-                            android:id="@+id/icBgDnd"
-                            android:layout_width="40dp"
-                            android:layout_height="40dp"
-                            android:background="@drawable/bg_circle_dark">
-                            <ImageView
-                                android:layout_width="20dp"
-                                android:layout_height="20dp"
-                                android:layout_gravity="center"
-                                android:src="@drawable/ic_dnd_mute"
-                                android:contentDescription="@null" />
-                        </FrameLayout>
-
-                        <TextView
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="3dp"
-                            android:maxLines="1"
-                            android:text="DND"
-                            android:textColor="#DDE3EA"
-                            android:textSize="9.5sp" />
-                    </LinearLayout>
-                </LinearLayout>
-
-                <!-- BARIS 2: Grid 4 Ikon Bulat Tambahan (Seimbang, 60/90/120Hz, Reset) -->
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="7dp"
-                    android:orientation="horizontal">
-
-                    <!-- 5. Mode Seimbang -->
-                    <LinearLayout
-                        android:id="@+id/btnModeBalanced"
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_weight="1"
-                        android:gravity="center_horizontal"
-                        android:orientation="vertical">
-
-                        <FrameLayout
-                            android:id="@+id/icBgBalanced"
-                            android:layout_width="40dp"
-                            android:layout_height="40dp"
-                            android:background="@drawable/bg_circle_active_blue">
-                            <ImageView
-                                android:layout_width="20dp"
-                                android:layout_height="20dp"
-                                android:layout_gravity="center"
-                                android:src="@drawable/ic_cpu_normal"
-                                android:contentDescription="@null" />
-                        </FrameLayout>
-
-                        <TextView
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="3dp"
-                            android:maxLines="1"
-                            android:text="Seimbang"
-                            android:textColor="#DDE3EA"
-                            android:textSize="9.5sp" />
-                    </LinearLayout>
-
-                    <!-- 6. 90Hz -->
-                    <LinearLayout
-                        android:id="@+id/btnHz90"
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_weight="1"
-                        android:gravity="center_horizontal"
-                        android:orientation="vertical">
-
-                        <TextView
-                            android:id="@+id/icBgHz90"
-                            android:layout_width="40dp"
-                            android:layout_height="40dp"
-                            android:background="@drawable/bg_circle_dark"
-                            android:gravity="center"
-                            android:text="90"
-                            android:textColor="#FFFFFF"
-                            android:textSize="12sp"
-                            android:textStyle="bold" />
-
-                        <TextView
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="3dp"
-                            android:maxLines="1"
-                            android:text="90 Hz"
-                            android:textColor="#DDE3EA"
-                            android:textSize="9.5sp" />
-                    </LinearLayout>
-
-                    <!-- 7. 120Hz -->
-                    <LinearLayout
-                        android:id="@+id/btnHz120"
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_weight="1"
-                        android:gravity="center_horizontal"
-                        android:orientation="vertical">
-
-                        <TextView
-                            android:id="@+id/icBgHz120"
-                            android:layout_width="40dp"
-                            android:layout_height="40dp"
-                            android:background="@drawable/bg_circle_dark"
-                            android:gravity="center"
-                            android:text="120"
-                            android:textColor="#00D4FF"
-                            android:textSize="11sp"
-                            android:textStyle="bold" />
-
-                        <TextView
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="3dp"
-                            android:maxLines="1"
-                            android:text="120 Hz"
-                            android:textColor="#DDE3EA"
-                            android:textSize="9.5sp" />
-                    </LinearLayout>
-
-                    <!-- 8. Reset -->
-                    <LinearLayout
-                        android:id="@+id/btnResetAll"
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_weight="1"
-                        android:gravity="center_horizontal"
-                        android:orientation="vertical">
-
-                        <FrameLayout
-                            android:layout_width="40dp"
-                            android:layout_height="40dp"
-                            android:background="@drawable/bg_circle_dark">
-                            <ImageView
-                                android:layout_width="20dp"
-                                android:layout_height="20dp"
-                                android:layout_gravity="center"
-                                android:src="@drawable/ic_reset_cycle"
-                                android:contentDescription="@null" />
-                        </FrameLayout>
-
-                        <TextView
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="3dp"
-                            android:maxLines="1"
-                            android:text="Reset"
-                            android:textColor="#DDE3EA"
-                            android:textSize="9.5sp" />
-                    </LinearLayout>
-                </LinearLayout>
-
-                <!-- Chip 60Hz & Auto Hz kecil + Dock Freeform langsung terlihat -->
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="7dp"
-                    android:gravity="center_vertical"
-                    android:orientation="horizontal">
-
-                    <ImageView
-                        android:layout_width="14dp"
-                        android:layout_height="14dp"
-                        android:src="@drawable/ic_multitask_layers"
-                        android:contentDescription="@null" />
-
-                    <TextView
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_weight="1"
-                        android:layout_marginStart="4dp"
-                        android:maxLines="1"
-                        android:ellipsize="end"
-                        android:text="Jendela Mengambang"
-                        android:textColor="#CCFFFFFF"
-                        android:textSize="10.5sp"
-                        android:textStyle="bold" />
-
-                    <TextView
-                        android:id="@+id/btnHz60"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginEnd="4dp"
-                        android:background="@drawable/bg_chip_dark"
-                        android:paddingHorizontal="6dp"
-                        android:paddingVertical="2dp"
-                        android:text="60Hz"
-                        android:textColor="#FFFFFF"
-                        android:textSize="9.5sp" />
-
-                    <TextView
-                        android:id="@+id/btnHzAuto"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginEnd="4dp"
-                        android:background="@drawable/bg_chip_active_cyan"
-                        android:paddingHorizontal="6dp"
-                        android:paddingVertical="2dp"
-                        android:text="Auto"
-                        android:textColor="#FFFFFF"
-                        android:textSize="9.5sp" />
-
-                    <TextView
-                        android:id="@+id/tvWindowPreset"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:background="@drawable/bg_chip_dark"
-                        android:paddingHorizontal="6dp"
-                        android:paddingVertical="2dp"
-                        android:text="Phone"
-                        android:textColor="#00D4FF"
-                        android:textSize="9.5sp" />
-                </LinearLayout>
-
-                <HorizontalScrollView
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="5dp"
-                    android:scrollbars="none">
-
-                    <LinearLayout
-                        android:id="@+id/dockAppContainer"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:orientation="horizontal" />
-                </HorizontalScrollView>
-            </LinearLayout>
+                android:gravity="center_horizontal"
+                android:orientation="vertical" />
         </ScrollView>
+
+        <TextView
+            android:id="@+id/tvWindowPreset"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:background="@drawable/bg_inner_grid_card"
+            android:gravity="center"
+            android:maxLines="1"
+            android:paddingVertical="3dp"
+            android:text="Phone"
+            android:textColor="#D2DCEB"
+            android:textSize="8sp"
+            android:textStyle="bold" />
     </LinearLayout>
 
-    <View
-        android:id="@+id/resizeCornerGrip"
-        android:layout_width="24dp"
-        android:layout_height="24dp"
-        android:layout_gravity="bottom|end"
-        android:background="@drawable/ic_vec_resize_corner" />
-</FrameLayout>
+    <!-- KARTU UTAMA GAME TURBO (1:1 persis 194729.jpg & 194730.jpg) -->
+    <FrameLayout
+        android:layout_width="0dp"
+        android:layout_height="match_parent"
+        android:layout_weight="1"
+        android:background="@drawable/bg_panel_surface"
+        android:clipChildren="true"
+        android:clipToPadding="true"
+        android:padding="10dp">
+
+        <ImageView
+            android:id="@+id/imgHeaderBg"
+            android:layout_width="match_parent"
+            android:layout_height="40dp"
+            android:alpha="0.14"
+            android:scaleType="fitXY"
+            android:src="@drawable/bg_panel_balanced"
+            android:contentDescription="@null" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:orientation="vertical">
+
+            <!-- Header GAME TURBO biru bersih -->
+            <LinearLayout
+                android:id="@+id/panelHeaderBar"
+                android:layout_width="match_parent"
+                android:layout_height="24dp"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <TextView
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="GAME TURBO"
+                    android:textColor="#1C7EFF"
+                    android:textSize="14sp"
+                    android:textStyle="bold"
+                    android:letterSpacing="0.06" />
+
+                <TextView
+                    android:id="@+id/tvShizukuBadge"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Shizuku"
+                    android:textColor="#77FFFFFF"
+                    android:textSize="8.5sp" />
+            </LinearLayout>
+
+            <TextView
+                android:id="@+id/tvMiniTempLine"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="2dp"
+                android:text="0 FPS • CPU --.-°C • BAT --.-°C"
+                android:textColor="#1C7EFF"
+                android:textSize="11sp"
+                android:visibility="gone" />
+
+            <com.airbnb.lottie.LottieAnimationView
+                android:id="@+id/lottieModeLight"
+                android:layout_width="match_parent"
+                android:layout_height="8dp"
+                android:layout_marginTop="1dp"
+                android:scaleType="fitXY" />
+
+            <ScrollView
+                android:id="@+id/panelBodyScroll"
+                android:layout_width="match_parent"
+                android:layout_height="0dp"
+                android:layout_weight="1"
+                android:layout_marginTop="4dp"
+                android:scrollbars="none">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:paddingBottom="8dp">
+
+                    <!-- KARTU ATAS (1:1 persis 194729.jpg): CPU% + Seimbang toggle + Grafik 60/30/0 + FPS + tombol Boost/Hentikan -->
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:background="@drawable/bg_inner_grid_card"
+                        android:orientation="vertical"
+                        android:padding="10dp">
+
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:gravity="center_vertical"
+                            android:orientation="horizontal">
+
+                            <TextView
+                                android:id="@+id/tvCpuLoad"
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_weight="1"
+                                android:text="CPU 0%"
+                                android:textColor="#B8C0CC"
+                                android:textSize="11sp" />
+
+                            <TextView
+                                android:id="@+id/tvModeSwitchLabel"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginEnd="6dp"
+                                android:text="Seimbang"
+                                android:textColor="#1C7EFF"
+                                android:textSize="12sp"
+                                android:textStyle="bold" />
+
+                            <Switch
+                                android:id="@+id/swPerfToggle"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:minWidth="0dp"
+                                android:minHeight="0dp" />
+                        </LinearLayout>
+
+                        <com.shizuku.gameturbo.overlay.RealtimeGraphView
+                            android:id="@+id/realtimeGraph"
+                            android:layout_width="match_parent"
+                            android:layout_height="64dp"
+                            android:layout_marginTop="4dp" />
+
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="6dp"
+                            android:gravity="center_vertical"
+                            android:orientation="horizontal">
+
+                            <TextView
+                                android:id="@+id/tvFpsValue"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="0 FPS"
+                                android:textColor="#1C7EFF"
+                                android:textSize="15sp"
+                                android:textStyle="bold" />
+
+                            <TextView
+                                android:id="@+id/btnBoostAction"
+                                android:layout_width="0dp"
+                                android:layout_height="30dp"
+                                android:layout_weight="1"
+                                android:layout_marginStart="12dp"
+                                android:background="@drawable/bg_boost_outline"
+                                android:gravity="center"
+                                android:text="Boost"
+                                android:textColor="#1C7EFF"
+                                android:textSize="12sp"
+                                android:textStyle="bold" />
+                        </LinearLayout>
+
+                        <!-- Baris info suhu & RAM ringkas -->
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="5dp"
+                            android:orientation="horizontal">
+
+                            <TextView
+                                android:id="@+id/tvCpuTemp"
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_weight="1"
+                                android:text="CPU --.-°C | GPU --.-°C"
+                                android:textColor="#8A94A6"
+                                android:textSize="9sp" />
+
+                            <TextView
+                                android:id="@+id/tvBattTemp"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginEnd="6dp"
+                                android:text="BAT --.-°C"
+                                android:textColor="#8A94A6"
+                                android:textSize="9sp" />
+
+                            <TextView
+                                android:id="@+id/tvHzStatus"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="60Hz"
+                                android:textColor="#1C7EFF"
+                                android:textSize="9sp" />
+
+                            <TextView
+                                android:id="@+id/tvRamLoad"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginStart="6dp"
+                                android:text=""
+                                android:textColor="#8A94A6"
+                                android:textSize="9sp"
+                                android:visibility="gone" />
+                        </LinearLayout>
+                    </LinearLayout>
+
+                    <!-- KARTU BAWAH (1:1 persis 194729.jpg & 194730.jpg): Grid 4 Kolom Bulat -->
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp"
+                        android:background="@drawable/bg_inner_grid_card"
+                        android:orientation="vertical"
+                        android:padding="8dp">
+
+                        <!-- BARIS 1: Setelan performa, Bersihkan memori, Pengubah suara, Seimbang -->
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:orientation="horizontal">
+
+                            <LinearLayout
+                                android:id="@+id/btnModePerf"
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_weight="1"
+                                android:gravity="center_horizontal"
+                                android:orientation="vertical">
+
+                                <FrameLayout
+                                    android:id="@+id/icBgPerf"
+                                    android:layout_width="38dp"
+                                    android:layout_height="38dp"
+                                    android:background="@drawable/bg_circle_dark">
+                                    <ImageView
+                                        android:layout_width="19dp"
+                                        android:layout_height="19dp"
+                                        android:layout_gravity="center"
+                                        android:src="@drawable/ic_gt_perf"
+                                        android:tint="#FFFFFF"
+                                        android:contentDescription="@null" />
+                                </FrameLayout>
+
+                                <TextView
+                                    android:id="@+id/tvLblPerf"
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:layout_marginTop="4dp"
+                                    android:gravity="center"
+                                    android:maxLines="2"
+                                    android:text="Setelan\nperforma"
+                                    android:textColor="#A5AAB2"
+                                    android:textSize="8.5sp" />
+                            </LinearLayout>
+
+                            <LinearLayout
+                                android:id="@+id/btnClearRam"
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_weight="1"
+                                android:gravity="center_horizontal"
+                                android:orientation="vertical">
+
+                                <FrameLayout
+                                    android:layout_width="38dp"
+                                    android:layout_height="38dp"
+                                    android:background="@drawable/bg_circle_dark">
+                                    <ImageView
+                                        android:layout_width="19dp"
+                                        android:layout_height="19dp"
+                                        android:layout_gravity="center"
+                                        android:src="@drawable/ic_gt_boost"
+                                        android:tint="#FFFFFF"
+                                        android:contentDescription="@null" />
+                                </FrameLayout>
+
+                                <TextView
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:layout_marginTop="4dp"
+                                    android:gravity="center"
+                                    android:maxLines="2"
+                                    android:text="Bersihkan\nmemori"
+                                    android:textColor="#A5AAB2"
+                                    android:textSize="8.5sp" />
+                            </LinearLayout>
+
+                            <LinearLayout
+                                android:id="@+id/btnVoiceWrap"
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_weight="1"
+                                android:gravity="center_horizontal"
+                                android:orientation="vertical">
+
+                                <FrameLayout
+                                    android:id="@+id/icBgVoice"
+                                    android:layout_width="38dp"
+                                    android:layout_height="38dp"
+                                    android:background="@drawable/bg_circle_dark">
+                                    <ImageView
+                                        android:layout_width="19dp"
+                                        android:layout_height="19dp"
+                                        android:layout_gravity="center"
+                                        android:src="@drawable/ic_gt_voice"
+                                        android:tint="#FFFFFF"
+                                        android:contentDescription="@null" />
+                                </FrameLayout>
+
+                                <TextView
+                                    android:id="@+id/btnVoiceMode"
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:layout_marginTop="4dp"
+                                    android:gravity="center"
+                                    android:maxLines="2"
+                                    android:text="Pengubah\nsuara"
+                                    android:textColor="#A5AAB2"
+                                    android:textSize="8.5sp" />
+                            </LinearLayout>
+
+                            <LinearLayout
+                                android:id="@+id/btnModeBalanced"
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_weight="1"
+                                android:gravity="center_horizontal"
+                                android:orientation="vertical">
+
+                                <FrameLayout
+                                    android:id="@+id/icBgBalanced"
+                                    android:layout_width="38dp"
+                                    android:layout_height="38dp"
+                                    android:background="@drawable/bg_circle_active_blue">
+                                    <ImageView
+                                        android:layout_width="19dp"
+                                        android:layout_height="19dp"
+                                        android:layout_gravity="center"
+                                        android:src="@drawable/ic_cpu_normal"
+                                        android:tint="#FFFFFF"
+                                        android:contentDescription="@null" />
+                                </FrameLayout>
+
+                                <TextView
+                                    android:id="@+id/tvLblBalanced"
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:layout_marginTop="4dp"
+                                    android:gravity="center"
+                                    android:maxLines="2"
+                                    android:text="Seimbang"
+                                    android:textColor="#1C7EFF"
+                                    android:textSize="8.5sp" />
+                            </LinearLayout>
+                        </LinearLayout>
+
+                        <!-- BARIS 2: Jangan ganggu, Screenshot, Setelan, Reset -->
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="8dp"
+                            android:orientation="horizontal">
+
+                            <LinearLayout
+                                android:id="@+id/btnDnd"
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_weight="1"
+                                android:gravity="center_horizontal"
+                                android:orientation="vertical">
+
+                                <FrameLayout
+                                    android:id="@+id/icBgDnd"
+                                    android:layout_width="38dp"
+                                    android:layout_height="38dp"
+                                    android:background="@drawable/bg_circle_dark">
+                                    <ImageView
+                                        android:layout_width="19dp"
+                                        android:layout_height="19dp"
+                                        android:layout_gravity="center"
+                                        android:src="@drawable/ic_gt_dnd"
+                                        android:tint="#FFFFFF"
+                                        android:contentDescription="@null" />
+                                </FrameLayout>
+
+                                <TextView
+                                    android:id="@+id/tvLblDnd"
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:layout_marginTop="4dp"
+                                    android:gravity="center"
+                                    android:maxLines="2"
+                                    android:text="Jangan\nganggu"
+                                    android:textColor="#A5AAB2"
+                                    android:textSize="8.5sp" />
+                            </LinearLayout>
+
+                            <LinearLayout
+                                android:id="@+id/btnScreenshot"
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_weight="1"
+                                android:gravity="center_horizontal"
+                                android:orientation="vertical">
+
+                                <FrameLayout
+                                    android:layout_width="38dp"
+                                    android:layout_height="38dp"
+                                    android:background="@drawable/bg_circle_dark">
+                                    <ImageView
+                                        android:layout_width="19dp"
+                                        android:layout_height="19dp"
+                                        android:layout_gravity="center"
+                                        android:src="@drawable/ic_gt_record"
+                                        android:tint="#FFFFFF"
+                                        android:contentDescription="@null" />
+                                </FrameLayout>
+
+                                <TextView
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:layout_marginTop="4dp"
+                                    android:gravity="center"
+                                    android:maxLines="1"
+                                    android:text="Screenshot"
+                                    android:textColor="#A5AAB2"
+                                    android:textSize="8.5sp" />
+                            </LinearLayout>
+
+                            <LinearLayout
+                                android:id="@+id/btnSettings"
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_weight="1"
+                                android:gravity="center_horizontal"
+                                android:orientation="vertical">
+
+                                <FrameLayout
+                                    android:layout_width="38dp"
+                                    android:layout_height="38dp"
+                                    android:background="@drawable/bg_circle_dark">
+                                    <ImageView
+                                        android:layout_width="19dp"
+                                        android:layout_height="19dp"
+                                        android:layout_gravity="center"
+                                        android:src="@drawable/ic_gt_settings"
+                                        android:tint="#FFFFFF"
+                                        android:contentDescription="@null" />
+                                </FrameLayout>
+
+                                <TextView
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:layout_marginTop="4dp"
+                                    android:gravity="center"
+                                    android:maxLines="1"
+                                    android:text="Setelan"
+                                    android:textColor="#A5AAB2"
+                                    android:textSize="8.5sp" />
+                            </LinearLayout>
+
+                            <LinearLayout
+                                android:id="@+id/btnResetAll"
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_weight="1"
+                                android:gravity="center_horizontal"
+                                android:orientation="vertical">
+
+                                <FrameLayout
+                                    android:layout_width="38dp"
+                                    android:layout_height="38dp"
+                                    android:background="@drawable/bg_circle_dark">
+                                    <ImageView
+                                        android:layout_width="19dp"
+                                        android:layout_height="19dp"
+                                        android:layout_gravity="center"
+                                        android:src="@drawable/ic_gt_reset"
+                                        android:tint="#FFFFFF"
+                                        android:contentDescription="@null" />
+                                </FrameLayout>
+
+                                <TextView
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:layout_marginTop="4dp"
+                                    android:gravity="center"
+                                    android:maxLines="1"
+                                    android:text="Reset"
+                                    android:textColor="#A5AAB2"
+                                    android:textSize="8.5sp" />
+                            </LinearLayout>
+                        </LinearLayout>
+
+                        <!-- BARIS 3: Tambahan Refresh Rate 60/90/120/Auto -->
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="9dp"
+                            android:gravity="center_vertical"
+                            android:orientation="horizontal">
+
+                            <ImageView
+                                android:layout_width="13dp"
+                                android:layout_height="13dp"
+                                android:src="@drawable/ic_gt_hz"
+                                android:tint="#A5AAB2"
+                                android:contentDescription="@null" />
+
+                            <TextView
+                                android:id="@+id/btnHz60"
+                                android:layout_width="0dp"
+                                android:layout_height="22dp"
+                                android:layout_weight="1"
+                                android:layout_marginStart="5dp"
+                                android:background="@drawable/bg_panel_surface"
+                                android:gravity="center"
+                                android:text="60Hz"
+                                android:textColor="#D2DCEB"
+                                android:textSize="9sp" />
+
+                            <TextView
+                                android:id="@+id/btnHz90"
+                                android:layout_width="0dp"
+                                android:layout_height="22dp"
+                                android:layout_weight="1"
+                                android:layout_marginStart="4dp"
+                                android:background="@drawable/bg_panel_surface"
+                                android:gravity="center"
+                                android:text="90Hz"
+                                android:textColor="#D2DCEB"
+                                android:textSize="9sp" />
+
+                            <TextView
+                                android:id="@+id/btnHz120"
+                                android:layout_width="0dp"
+                                android:layout_height="22dp"
+                                android:layout_weight="1"
+                                android:layout_marginStart="4dp"
+                                android:background="@drawable/bg_panel_surface"
+                                android:gravity="center"
+                                android:text="120Hz"
+                                android:textColor="#1C7EFF"
+                                android:textSize="9sp"
+                                android:textStyle="bold" />
+
+                            <TextView
+                                android:id="@+id/btnHzAuto"
+                                android:layout_width="0dp"
+                                android:layout_height="22dp"
+                                android:layout_weight="1"
+                                android:layout_marginStart="4dp"
+                                android:background="@drawable/bg_chip_active_cyan"
+                                android:gravity="center"
+                                android:text="Auto"
+                                android:textColor="#FFFFFF"
+                                android:textSize="9sp" />
+                        </LinearLayout>
+                    </LinearLayout>
+                </LinearLayout>
+            </ScrollView>
+        </LinearLayout>
+
+        <ImageView
+            android:id="@+id/resizeCornerGrip"
+            android:layout_width="15dp"
+            android:layout_height="15dp"
+            android:layout_gravity="bottom|end"
+            android:alpha="0.4"
+            android:src="@drawable/ic_gt_resize"
+            android:tint="#FFFFFF"
+            android:contentDescription="@null" />
+    </FrameLayout>
+</LinearLayout>
