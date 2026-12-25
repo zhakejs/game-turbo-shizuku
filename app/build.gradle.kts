@@ -11,7 +11,7 @@ android {
         applicationId = "com.shizuku.gameturbo"
         minSdk = 29
         targetSdk = 35
-        versionCode = 7
+        versionCode = 8
         versionName = "1.6.0"
     }
 

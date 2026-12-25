@@ -22,6 +22,7 @@
         android:allowBackup="false"
         android:icon="@drawable/ic_launcher_game_turbo"
         android:label="@string/app_name"
+        android:resizeableActivity="true"
         android:roundIcon="@drawable/ic_launcher_game_turbo"
         android:supportsRtl="true"
         android:theme="@style/Theme.GameTurbo">
@@ -36,8 +37,10 @@
 
         <activity
             android:name=".ui.MainActivity"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout"
             android:exported="true"
-            android:launchMode="singleTask">
+            android:launchMode="singleTask"
+            android:resizeableActivity="true">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
@@ -46,7 +49,9 @@
 
         <activity
             android:name=".ui.VoiceStudioActivity"
-            android:exported="false" />
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout"
+            android:exported="false"
+            android:resizeableActivity="true" />
 
         <activity
             android:name=".freeform.InvisibleFreeformActivity"
