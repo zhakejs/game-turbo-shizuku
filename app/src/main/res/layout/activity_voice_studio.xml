@@ -1,0 +1,178 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="#0B0E14"
+    android:fillViewport="true"
+    android:fitsSystemWindows="true">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:padding="18dp">
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Voice Tuner &amp; DSP Studio"
+            android:textColor="#FFFFFF"
+            android:textSize="20sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="2dp"
+            android:text="Atur Pitch, Noise Gate, Gain, EQ &amp; Reverb secara real-time (pakai headset saat tes monitor)"
+            android:textColor="#99FFFFFF"
+            android:textSize="12sp" />
+
+        <Button
+            android:id="@+id/btnToggleMonitor"
+            android:layout_width="match_parent"
+            android:layout_height="48dp"
+            android:layout_marginTop="14dp"
+            android:backgroundTint="#FF6B00"
+            android:text="Mulai Tes Monitor Suara"
+            android:textColor="#FFFFFF"
+            android:textStyle="bold" />
+
+        <!-- Tune / Pitch -->
+        <TextView
+            android:id="@+id/tvPitchVal"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="14dp"
+            android:text="Tune / Pitch: 0 st"
+            android:textColor="#00FF9D"
+            android:textSize="13sp" />
+        <SeekBar
+            android:id="@+id/sbPitch"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:max="24"
+            android:progress="12" />
+
+        <!-- Noise Gate -->
+        <TextView
+            android:id="@+id/tvGateVal"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="10dp"
+            android:text="Noise Gate: -45 dB"
+            android:textColor="#00D4FF"
+            android:textSize="13sp" />
+        <SeekBar
+            android:id="@+id/sbGate"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:max="60"
+            android:progress="15" />
+
+        <!-- Input Gain -->
+        <TextView
+            android:id="@+id/tvGainVal"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="10dp"
+            android:text="Input Gain: +0 dB"
+            android:textColor="#FFFFFF"
+            android:textSize="13sp" />
+        <SeekBar
+            android:id="@+id/sbInputGain"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:max="18"
+            android:progress="0" />
+
+        <!-- EQ Low / Mid / High -->
+        <TextView
+            android:id="@+id/tvEqLow"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="10dp"
+            android:text="EQ Low (Bass): 0 dB"
+            android:textColor="#FFB84D"
+            android:textSize="13sp" />
+        <SeekBar
+            android:id="@+id/sbEqLow"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:max="24"
+            android:progress="12" />
+
+        <TextView
+            android:id="@+id/tvEqMid"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:text="EQ Mid (Vokal): 0 dB"
+            android:textColor="#FFB84D"
+            android:textSize="13sp" />
+        <SeekBar
+            android:id="@+id/sbEqMid"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:max="24"
+            android:progress="12" />
+
+        <TextView
+            android:id="@+id/tvEqHigh"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:text="EQ High (Treble): 0 dB"
+            android:textColor="#FFB84D"
+            android:textSize="13sp" />
+        <SeekBar
+            android:id="@+id/sbEqHigh"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:max="24"
+            android:progress="12" />
+
+        <!-- Switches -->
+        <Switch
+            android:id="@+id/swNs"
+            android:layout_width="match_parent"
+            android:layout_height="44dp"
+            android:layout_marginTop="10dp"
+            android:checked="true"
+            android:text="Noise Suppression (Peredam Bising)"
+            android:textColor="#FFFFFF" />
+
+        <Switch
+            android:id="@+id/swAec"
+            android:layout_width="match_parent"
+            android:layout_height="44dp"
+            android:checked="true"
+            android:text="Echo Cancellation (Anti Gema)"
+            android:textColor="#FFFFFF" />
+
+        <Switch
+            android:id="@+id/swReverb"
+            android:layout_width="match_parent"
+            android:layout_height="44dp"
+            android:checked="false"
+            android:text="Reverb / Room Effect"
+            android:textColor="#FFFFFF" />
+
+        <Switch
+            android:id="@+id/swBypass"
+            android:layout_width="match_parent"
+            android:layout_height="44dp"
+            android:checked="false"
+            android:text="Passthrough / Bypass (Suara Asli)"
+            android:textColor="#FFAA00" />
+
+        <Button
+            android:id="@+id/btnResetDsp"
+            android:layout_width="match_parent"
+            android:layout_height="46dp"
+            android:layout_marginTop="12dp"
+            android:backgroundTint="#1E2636"
+            android:text="Reset Slider ke Default"
+            android:textColor="#FFFFFF" />
+    </LinearLayout>
+</ScrollView>

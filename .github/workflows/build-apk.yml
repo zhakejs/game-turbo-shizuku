@@ -1,0 +1,57 @@
+name: Build Game Turbo APK
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Set up Gradle 8.7
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.7'
+
+      - name: Generate consistent release keystore
+        run: |
+          keytool -genkeypair -v \
+            -keystore /tmp/gameturbo-release.jks \
+            -storepass gameturbo2026 \
+            -keypass gameturbo2026 \
+            -alias gameturbo \
+            -keyalg RSA -keysize 2048 -validity 10000 \
+            -dname "CN=Game Turbo, OU=Personal, O=PocoC85, L=Wonogiri, C=ID"
+
+      - name: Build Signed Release APK
+        env:
+          KEYSTORE_PATH: /tmp/gameturbo-release.jks
+          KEYSTORE_PASSWORD: gameturbo2026
+          KEY_ALIAS: gameturbo
+          KEY_PASSWORD: gameturbo2026
+        run: gradle :app:assembleRelease --no-daemon
+
+      - name: Rename APK
+        run: |
+          mkdir -p dist
+          cp app/build/outputs/apk/release/app-release.apk dist/GameTurbo-v1.0.0.apk
+
+      - name: Upload APK Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: GameTurbo-v1.0.0-APK
+          path: dist/GameTurbo-v1.0.0.apk
+          retention-days: 30

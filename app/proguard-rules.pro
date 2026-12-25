@@ -1,0 +1,3 @@
+-keep class com.shizuku.gameturbo.shizuku.** { *; }
+-keep interface com.shizuku.gameturbo.shizuku.** { *; }
+-keep class rikka.shizuku.** { *; }
