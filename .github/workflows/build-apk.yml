@@ -42,11 +42,11 @@ jobs:
       - name: Rename APK
         run: |
           mkdir -p dist
-          cp app/build/outputs/apk/release/app-release.apk dist/GameTurbo-v1.8.0.apk
+          cp app/build/outputs/apk/release/app-release.apk dist/GameTurbo-v1.8.1.apk
 
       - name: Upload APK Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: GameTurbo-v1.8.0-APK
-          path: dist/GameTurbo-v1.8.0.apk
+          name: GameTurbo-v1.8.1-APK
+          path: dist/GameTurbo-v1.8.1.apk
           retention-days: 30

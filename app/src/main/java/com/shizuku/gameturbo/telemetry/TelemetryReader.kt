@@ -32,24 +32,22 @@ class TelemetryReader(context: Context) {
 
     private var prevCpuTotal: Long = -1L
     private var prevCpuIdle: Long = -1L
-    private var prevSfFlips: Long = -1L
-    private var prevSfTimeMs: Long = -1L
-    private var timeStatsInitialized: Boolean = false
+    private var prevTotalFrames: Long = -1L
+    private var prevFrameTimeMs: Long = -1L
     private var lastNonZeroFps: Int = 0
 
     fun resetBaselines() {
         prevCpuTotal = -1L
         prevCpuIdle = -1L
-        prevSfFlips = -1L
-        prevSfTimeMs = -1L
-        timeStatsInitialized = false
+        prevTotalFrames = -1L
+        prevFrameTimeMs = -1L
         lastNonZeroFps = 0
     }
 
     private val thermalRegex = Regex("""Temperature[{]mValue=(-?[0-9.]+),\s*mType=\d+,\s*mName=([A-Z0-9_]+),\s*mStatus=(\d+)\}""")
     private val thermalStatusRegex = Regex("""Thermal Status:\s*(\d+)""")
-    private val sfHexRegex = Regex("""Parcel\(\s*([0-9a-fA-F]{8})""")
-    private val avgFpsRegex = Regex("""averageFPS\s*=\s*([0-9]+(?:\.[0-9]+)?)""")
+    private val ringFpsRegex = Regex("""fps=([0-9]+(?:\.[0-9]+)?)""")
+    private val totalFramesRegex = Regex("""totalFrames\s*=\s*(\d+)""")
     private val fgPkgRegex = Regex("""([a-zA-Z0-9_]+(?:\.[a-zA-Z0-9_]+)+)/""")
 
     fun sample(): TelemetrySnapshot {
@@ -61,19 +59,12 @@ class TelemetryReader(context: Context) {
             )
         }
 
-        if (!timeStatsInitialized) {
-            ShizukuBridge.exec("dumpsys SurfaceFlinger --timestats -clear -enable 2>/dev/null")
-            timeStatsInitialized = true
-        }
-
         val batchCmd = buildString {
             append("echo __STAT__; head -n 1 /proc/stat 2>/dev/null; ")
             append("echo __FREQ__; cat /sys/devices/system/cpu/cpu0/cpufreq/scaling_cur_freq 2>/dev/null; ")
             append("echo __MEM__; head -n 3 /proc/meminfo 2>/dev/null; ")
-            append("echo __TS__; dumpsys SurfaceFlinger --timestats -dump 2>/dev/null | grep 'averageFPS' | head -n 48; ")
-            append("dumpsys SurfaceFlinger --timestats -clear -enable 2>/dev/null >/dev/null; ")
-            append("echo __LAT__; dumpsys SurfaceFlinger --latency 2>/dev/null | tail -n 32; ")
-            append("echo __SF__; service call SurfaceFlinger 1013 2>/dev/null; ")
+            append("echo __FPS__; dumpsys SurfaceFlinger 2>/dev/null | grep -A 30 'FPS ring buffer:' | grep 'fps=' | tail -n 1; ")
+            append("echo __TF__; dumpsys SurfaceFlinger --timestats -dump 2>/dev/null | grep -m 1 'totalFrames ='; ")
             append("echo __TH__; dumpsys thermalservice 2>/dev/null | grep -E 'Thermal Status:|Current temperatures from HAL:|Temperature[{]' ; ")
             append("echo __HZ__; settings get system peak_refresh_rate 2>/dev/null; ")
             append("echo __FG__; dumpsys window displays 2>/dev/null | grep -E 'mCurrentFocus|mFocusedApp' | head -n 6")
@@ -91,18 +82,12 @@ class TelemetryReader(context: Context) {
         val cpuMhz = parseCpuMhz(sections["FREQ"].orEmpty())
         val (ramUsed, ramTotal, ramPct) = parseMemInfo(sections["MEM"].orEmpty())
 
-        // 3-tier Android 16 / HyperOS 3 FPS reader:
-        // 1. SurfaceFlinger --timestats (Android 14/15/16 official live FPS)
-        // 2. SurfaceFlinger --latency (128-frame nanosecond presentation timestamps)
-        // 3. Legacy SurfaceFlinger 1013 pageflip counter
-        val tsFps = parseTimeStatsFps(sections["TS"].orEmpty())
-        val latFps = if (tsFps > 0) 0 else parseLatencyFps(sections["LAT"].orEmpty())
-        val sfFps = if (tsFps > 0 || latFps > 0) 0 else parseSurfaceFlingerFps(sections["SF"].orEmpty(), nowMs)
-        val rawFps = when {
-            tsFps > 0 -> tsFps
-            latFps > 0 -> latFps
-            else -> sfFps
-        }
+        // Verified 2-tier Android 16 / HyperOS 3 live FPS reader:
+        // 1. Native SurfaceFlinger "FPS ring buffer:" latest entry (e.g. "(5) 18:58:14.83 fps=37.96 ...")
+        // 2. Fallback: delta totalFrames from "dumpsys SurfaceFlinger --timestats -dump"
+        val ringFps = parseRingBufferFps(sections["FPS"].orEmpty())
+        val deltaFps = parseTotalFramesDeltaFps(sections["TF"].orEmpty(), nowMs)
+        val rawFps = if (ringFps > 0) ringFps else deltaFps
         val fps = if (rawFps > 0) {
             lastNonZeroFps = rawFps
             rawFps
@@ -133,33 +118,25 @@ class TelemetryReader(context: Context) {
         )
     }
 
-    private fun parseTimeStatsFps(tsRaw: String): Int {
-        var best = 0f
-        for (m in avgFpsRegex.findAll(tsRaw)) {
-            val v = m.groupValues[1].toFloatOrNull() ?: continue
-            if (v > best && v <= 144f) best = v
-        }
-        return best.roundToInt().coerceIn(0, 144)
+    private fun parseRingBufferFps(raw: String): Int {
+        val m = ringFpsRegex.find(raw) ?: return 0
+        val v = m.groupValues[1].toFloatOrNull() ?: return 0
+        if (v < 0.5f) return 0
+        return v.roundToInt().coerceIn(1, 144)
     }
 
-    private fun parseLatencyFps(latRaw: String): Int {
-        val timestamps = ArrayList<Long>(32)
-        for (line in latRaw.lines()) {
-            val parts = line.trim().split('\t', ' ').filter { it.isNotEmpty() }
-            if (parts.size >= 2) {
-                val ts = parts[1].toLongOrNull() ?: continue
-                if (ts > 1_000_000_000L && ts != Long.MAX_VALUE) {
-                    timestamps.add(ts)
-                }
-            }
-        }
-        if (timestamps.size < 2) return 0
-        val first = timestamps.first()
-        val last = timestamps.last()
-        val spanNs = last - first
-        if (spanNs <= 50_000_000L || spanNs > 5_000_000_000L) return 0
-        val fps = ((timestamps.size - 1) * 1_000_000_000.0 / spanNs).roundToInt()
-        return fps.coerceIn(1, 144)
+    private fun parseTotalFramesDeltaFps(tfRaw: String, nowMs: Long): Int {
+        val m = totalFramesRegex.find(tfRaw) ?: return 0
+        val frames = m.groupValues[1].toLongOrNull() ?: return 0
+        val prevF = prevTotalFrames
+        val prevT = prevFrameTimeMs
+        prevTotalFrames = frames
+        prevFrameTimeMs = nowMs
+        if (prevF < 0 || prevT < 0 || nowMs <= prevT || frames < prevF) return 0
+        val deltaSec = (nowMs - prevT) / 1000.0
+        if (deltaSec <= 0.1 || deltaSec > 10.0) return 0
+        val fps = ((frames - prevF) / deltaSec).roundToInt()
+        return fps.coerceIn(0, 144)
     }
 
     private fun splitSections(raw: String): Map<String, String> {
@@ -219,20 +196,6 @@ class TelemetryReader(context: Context) {
         val totalMb = (totalKb / 1024L).toInt()
         val pct = ((usedKb * 100L) / totalKb).toInt().coerceIn(0, 100)
         return Triple(usedMb, totalMb, pct)
-    }
-
-    private fun parseSurfaceFlingerFps(sfRaw: String, nowMs: Long): Int {
-        val match = sfHexRegex.find(sfRaw) ?: return 0
-        val flips = match.groupValues[1].toLongOrNull(16) ?: return 0
-        val prevF = prevSfFlips
-        val prevT = prevSfTimeMs
-        prevSfFlips = flips
-        prevSfTimeMs = nowMs
-        if (prevF < 0 || prevT < 0 || nowMs <= prevT) return 0
-        val deltaFlips = flips - prevF
-        val deltaSec = (nowMs - prevT) / 1000.0
-        if (deltaFlips < 0 || deltaSec <= 0.05 || deltaSec > 5.0) return 0
-        return (deltaFlips / deltaSec).roundToInt().coerceIn(0, 144)
     }
 
     private data class ThermalData(

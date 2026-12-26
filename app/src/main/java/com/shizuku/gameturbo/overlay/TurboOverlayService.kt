@@ -6,7 +6,9 @@ import android.app.NotificationManager
 import android.app.PendingIntent
 import android.app.Service
 import android.content.Context
+import android.content.BroadcastReceiver
 import android.content.Intent
+import android.content.IntentFilter
 import android.content.res.Configuration
 import android.content.pm.ServiceInfo
 import android.graphics.Color
@@ -31,6 +33,7 @@ import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
 import androidx.core.app.NotificationCompat
+import androidx.core.content.ContextCompat
 import com.shizuku.gameturbo.R
 import com.shizuku.gameturbo.data.GameProfileStore
 import com.shizuku.gameturbo.data.WindowSizePreset
@@ -98,7 +101,27 @@ class TurboOverlayService : Service() {
         }
     }
 
-    // Polling HANYA jalan saat panelView terbuka; saat garis idle = 0% CPU & 0 shell call
+    private var screenReceiverRegistered = false
+    private val screenReceiver = object : BroadcastReceiver() {
+        override fun onReceive(context: Context?, intent: Intent?) {
+            when (intent?.action) {
+                Intent.ACTION_SCREEN_OFF -> {
+                    mainHandler.removeCallbacks(pollRunnable)
+                    if (panelView != null && !isMiniMode) {
+                        removePanel(animated = false)
+                    }
+                }
+                Intent.ACTION_SCREEN_ON -> {
+                    if (isRunning && panelView != null) {
+                        mainHandler.removeCallbacks(pollRunnable)
+                        mainHandler.post(pollRunnable)
+                    }
+                }
+            }
+        }
+    }
+
+    // Polling HANYA jalan saat panelView terbuka & layar menyala; saat garis idle = 0% CPU & 0 shell call
     private val pollRunnable = object : Runnable {
         override fun run() {
             if (!isRunning || panelView == null) return
@@ -108,7 +131,7 @@ class TurboOverlayService : Service() {
                     if (isRunning && panelView != null) updatePanelUi(snap)
                 }
             }
-            val delayMs = if (isMiniMode) 2000L else 1200L
+            val delayMs = if (isMiniMode) 2500L else 1500L
             mainHandler.postDelayed(this, delayMs)
         }
     }
@@ -122,6 +145,16 @@ class TurboOverlayService : Service() {
         telemetryReader = TelemetryReader(this)
         ShizukuBridge.init()
         ShizukuBridge.bindServiceIfReady()
+
+        try {
+            val filter = IntentFilter().apply {
+                addAction(Intent.ACTION_SCREEN_OFF)
+                addAction(Intent.ACTION_SCREEN_ON)
+            }
+            ContextCompat.registerReceiver(this, screenReceiver, filter, ContextCompat.RECEIVER_NOT_EXPORTED)
+            screenReceiverRegistered = true
+        } catch (_: Throwable) {
+        }
 
         startForegroundSafely()
         if (Settings.canDrawOverlays(this)) {
@@ -142,6 +175,13 @@ class TurboOverlayService : Service() {
 
     override fun onDestroy() {
         isRunning = false
+        if (screenReceiverRegistered) {
+            try {
+                unregisterReceiver(screenReceiver)
+            } catch (_: Throwable) {
+            }
+            screenReceiverRegistered = false
+        }
         mainHandler.removeCallbacksAndMessages(null)
         removePanel(animated = false)
         removeHandle()
@@ -406,6 +446,7 @@ class TurboOverlayService : Service() {
             }
             panelView = null
             panelParams = null
+            iconCache.clear()
             return
         }
         if (isClosingPanel) return
@@ -425,6 +466,7 @@ class TurboOverlayService : Service() {
                 if (panelView === view) {
                     panelView = null
                     panelParams = null
+                    iconCache.clear()
                 }
                 isClosingPanel = false
             }

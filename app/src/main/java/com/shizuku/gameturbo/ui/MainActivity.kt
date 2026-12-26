@@ -32,6 +32,7 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
 import com.airbnb.lottie.LottieAnimationView
+import com.airbnb.lottie.LottieCompositionFactory
 import com.shizuku.gameturbo.R
 import com.shizuku.gameturbo.data.GameProfileStore
 import com.shizuku.gameturbo.overlay.TurboOverlayService
@@ -134,13 +135,36 @@ class MainActivity : AppCompatActivity() {
         refreshTopStats()
     }
 
+    private fun releaseAddGamesMemory() {
+        allInstalledApps = emptyList()
+        addedGamesContainer.removeAllViews()
+        unaddedGamesContainer.removeAllViews()
+    }
+
+    private fun releaseLottieMemory() {
+        try {
+            introLottieView.cancelAnimation()
+            introLottieView.setImageDrawable(null)
+            LottieCompositionFactory.clearCache(this)
+        } catch (_: Throwable) {
+        }
+    }
+
+    override fun onStop() {
+        super.onStop()
+        releaseAddGamesMemory()
+        releaseLottieMemory()
+    }
+
     override fun onDestroy() {
         ShizukuBridge.removeStatusListener(shizukuListener)
         try {
-            introLottieView.cancelAnimation()
             introSplashOverlay.animate().cancel()
         } catch (_: Throwable) {
         }
+        releaseAddGamesMemory()
+        releaseLottieMemory()
+        loadedGames = emptyList()
         worker.shutdownNow()
         super.onDestroy()
     }
@@ -335,6 +359,7 @@ class MainActivity : AppCompatActivity() {
         viewAddGames.visibility = View.GONE
         viewSettings.visibility = View.GONE
         viewGameSpace.visibility = View.VISIBLE
+        releaseAddGamesMemory()
         reloadGameSpace()
         refreshUiState()
     }
@@ -642,7 +667,10 @@ class MainActivity : AppCompatActivity() {
             introSplashOverlay.animate()
                 .alpha(0f)
                 .setDuration(220L)
-                .withEndAction { introSplashOverlay.visibility = View.GONE }
+                .withEndAction {
+                    introSplashOverlay.visibility = View.GONE
+                    releaseLottieMemory()
+                }
                 .start()
         }
         introSplashOverlay.setOnClickListener { dismissSplash() }
@@ -684,17 +712,15 @@ class MainActivity : AppCompatActivity() {
         val isPerf = store.getLaunchPerfMode()
         val targetHz = store.getLaunchTargetHz()
         val clearRam = store.getAutoClearRamOnLaunch()
-        if (!worker.isShutdown) {
+        Thread {
             try {
-                worker.execute {
-                    val mode = if (isPerf) SystemTweaks.PerfMode.PERFORMANCE else SystemTweaks.PerfMode.STANDARD
-                    SystemTweaks.applyGameMode(pkg, mode)
-                    if (targetHz > 0) SystemTweaks.setRefreshRate(targetHz)
-                    if (clearRam) SystemTweaks.clearBackgroundSafe()
-                }
+                val mode = if (isPerf) SystemTweaks.PerfMode.PERFORMANCE else SystemTweaks.PerfMode.STANDARD
+                SystemTweaks.applyGameMode(pkg, mode)
+                if (targetHz > 0) SystemTweaks.setRefreshRate(targetHz)
+                if (clearRam) SystemTweaks.clearBackgroundSafe()
             } catch (_: Throwable) {
             }
-        }
+        }.start()
 
         introSplashOverlay.visibility = View.VISIBLE
         introSplashOverlay.alpha = 1f
@@ -722,7 +748,11 @@ class MainActivity : AppCompatActivity() {
             }
             introSplashOverlay.postDelayed({
                 introSplashOverlay.visibility = View.GONE
+                releaseLottieMemory()
                 isLaunchingGame = false
+                if (!isFinishing && !isDestroyed) {
+                    finish()
+                }
             }, 250L)
         }, 1150L)
     }
